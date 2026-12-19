@@ -57,12 +57,14 @@ export async function saveTransfers(env, list) {
        tx_count = tx_count + 1 WHERE chain = ? AND address = ?`
   );
   for (const t of fresh) {
-    // Wallet baru TIDAK disimpan untuk: transfer koin besar (ETH/BNB/BTC & versi wrapped)
-    // dan transfer dari exchange ke exchange. Alamat exchange sendiri tidak pernah disimpan.
-    const skipNew = MAJOR_ASSETS.has(baseAsset(t.asset)) || (isExchange(t.from) && isExchange(t.to));
+    // Aturan ini hanya untuk transfer SPOT (bukan trade perp): wallet baru TIDAK disimpan untuk
+    // transfer koin besar (ETH/BNB/BTC & versi wrapped) dan transfer dari exchange ke exchange.
+    // Alamat exchange sendiri tidak pernah disimpan. Trader perp selalu disimpan.
+    const spot = t.kind !== 'trade';
+    const skipNew = spot && (MAJOR_ASSETS.has(baseAsset(t.asset)) || (isExchange(t.from) && isExchange(t.to)));
     for (const a of [t.from, t.to]) {
       if (!a || /^0x0+$/.test(a)) continue;
-      if (skipNew || isExchange(a)) stmts.push(bump.bind(t.ts, t.usd, t.usd, t.chain, a));
+      if (skipNew || (spot && isExchange(a))) stmts.push(bump.bind(t.ts, t.usd, t.usd, t.chain, a));
       else stmts.push(upsert.bind(t.chain, a, t.kind === 'trade' ? 'trader' : 'auto', t.ts, t.ts, t.usd, t.usd));
     }
   }
