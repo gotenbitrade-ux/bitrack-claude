@@ -1,6 +1,6 @@
 # 🐋 BITRACK — Whale Wallet Tracker
 
-Website pemantau wallet besar di **Ethereum, Solana, BNB Chain, Hyperliquid (HyperEVM + HyperCore), Robinhood Chain, dan Base (Coinbase)**.
+Website pemantau wallet besar di **Ethereum, Solana, BNB Chain, dan Hyperliquid (HyperEVM + HyperCore)**.
 
 - Memindai transaksi besar otomatis **setiap menit** (Cloudflare Cron).
 - **Menyimpan wallet** yang mengirim/menerima transfer ≥ ambang (default $100K).
@@ -25,17 +25,15 @@ Semua sumber data publik dan gratis, **tanpa API key berbayar**.
 |---|---|---|
 | Ethereum | RPC publik (publicnode, drpc) | Transfer ETH, USDT, USDC, WETH, WBTC |
 | BNB Chain | RPC publik | Transfer BNB, USDT, USDC, WBNB |
-| Base (Coinbase) | `mainnet.base.org` | Transfer ETH, USDC, WETH |
 | Hyperliquid | HyperEVM RPC + API `info` HyperCore | Transfer HYPE, WHYPE, USDT0; trade perp besar (BTC/ETH/SOL/HYPE); deposit/withdraw/transfer wallet tersimpan |
-| Robinhood Chain | `rpc.mainnet.chain.robinhood.com` | Transfer ETH native |
 | Solana | RPC publik | Whale ditemukan dari pemegang USDC/USDT terbesar + wallet manual; transaksi SOL/USDC/USDT dipantau |
 
 ## 100% gratis
 
 Proyek ini sengaja dibuat agar berjalan di paket **Cloudflare Workers Free** dengan API publik gratis saja.
 Paket gratis membatasi 10 ms CPU dan 50 request keluar per eksekusi, jadi pemindai bekerja **bergiliran:
-satu jaringan per menit** (urutan: Ethereum → BNB → Base → HyperEVM → Robinhood → Solana → HyperCore),
-sehingga tiap jaringan dicek kira-kira setiap 7 menit dengan sampel blok terbaru.
+satu jaringan per menit** (urutan: Ethereum → BNB → HyperEVM → Solana → HyperCore),
+sehingga tiap jaringan dicek kira-kira setiap 5 menit dengan sampel blok terbaru.
 Artinya ini menangkap *contoh* transaksi whale, bukan setiap transaksi.
 
 (Variabel `MODE=paid` tetap tersedia di kode kalau suatu saat ingin memindai semua jaringan tiap menit.)

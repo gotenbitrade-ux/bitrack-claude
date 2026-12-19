@@ -32,17 +32,6 @@ export const EVM_CHAINS = {
       { symbol: 'WBNB', address: '0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c', decimals: 18, price: 'BNB' },
     ],
   },
-  base: {
-    name: 'Base (Coinbase)',
-    rpc: ['https://mainnet.base.org', 'https://base.drpc.org', 'https://base-rpc.publicnode.com'],
-    native: 'ETH', price: 'ETH',
-    explorer: 'https://basescan.org',
-    maxBlocks: 10, nativeBlocks: 1,
-    tokens: [
-      { symbol: 'USDC', address: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', decimals: 6, price: 'USD' },
-      { symbol: 'WETH', address: '0x4200000000000000000000000000000000000006', decimals: 18, price: 'ETH' },
-    ],
-  },
   hype: {
     name: 'Hyperliquid (HyperEVM)',
     rpc: ['https://rpc.hyperliquid.xyz/evm'],
@@ -54,22 +43,12 @@ export const EVM_CHAINS = {
       { symbol: 'USDT0', address: '0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb', decimals: 6, price: 'USD' },
     ],
   },
-  robinhood: {
-    name: 'Robinhood Chain',
-    rpc: ['https://rpc.mainnet.chain.robinhood.com'],
-    native: 'ETH', price: 'ETH',
-    explorer: 'https://robinhoodchain.blockscout.com',
-    maxBlocks: 0, nativeBlocks: 8,
-    tokens: [],
-  },
 };
 
 export const CHAIN_INFO = {
   eth: { name: 'Ethereum', explorer: 'https://etherscan.io' },
   bnb: { name: 'BNB Chain', explorer: 'https://bscscan.com' },
-  base: { name: 'Base (Coinbase)', explorer: 'https://basescan.org' },
   hype: { name: 'Hyperliquid', explorer: 'https://hyperevmscan.io' },
-  robinhood: { name: 'Robinhood Chain', explorer: 'https://robinhoodchain.blockscout.com' },
   sol: { name: 'Solana', explorer: 'https://solscan.io' },
 };
 
@@ -86,4 +65,4 @@ export const HL_TRADE_COINS = ['BTC', 'ETH', 'SOL', 'HYPE'];
 export const ZERO = '0x0000000000000000000000000000000000000000';
 
 // Urutan rotasi tugas cron (mode free: 1 tugas per menit)
-export const TASKS = ['eth', 'bnb', 'base', 'hype', 'robinhood', 'sol', 'hypercore'];
+export const TASKS = ['eth', 'bnb', 'hype', 'sol', 'hypercore'];

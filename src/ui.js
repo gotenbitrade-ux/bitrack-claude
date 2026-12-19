@@ -52,7 +52,7 @@ ol{padding-left:18px;margin:6px 0}ol li{margin:4px 0}
 <body>
 <header>
   <div class="live"></div><div class="logo">BIT<span>RACK</span></div>
-  <div class="note">Whale tracker · ETH · Solana · BNB · Hyperliquid · Robinhood · Base</div>
+  <div class="note">Whale tracker · ETH · Solana · BNB · Hyperliquid</div>
   <div class="prices" id="prices"></div>
 </header>
 <main>
@@ -131,7 +131,7 @@ const $=s=>document.querySelector(s);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S=null, walletFilter=null;
 const KEY=()=>localStorage.getItem('bitrack_key')||'';
-const TASKN={eth:'Ethereum',bnb:'BNB Chain',base:'Base',hype:'HyperEVM',robinhood:'Robinhood',sol:'Solana',hypercore:'HyperCore'};
+const TASKN={eth:'Ethereum',bnb:'BNB Chain',hype:'HyperEVM',sol:'Solana',hypercore:'HyperCore'};
 const usd=v=>v>=1e9?'$'+(v/1e9).toFixed(2)+'B':v>=1e6?'$'+(v/1e6).toFixed(2)+'M':v>=1e3?'$'+(v/1e3).toFixed(1)+'K':'$'+Math.round(v);
 const ago=t=>{if(!t)return'—';const s=Math.floor(Date.now()/1000)-t;return s<60?s+' dtk':s<3600?Math.floor(s/60)+' mnt':s<86400?Math.floor(s/3600)+' jam':Math.floor(s/86400)+' hari'};
 const short=a=>a?(a.length>14?a.slice(0,6)+'…'+a.slice(-4):a):'—';
@@ -156,7 +156,7 @@ async function loadStats(){
   const st=S.settings;if(!$('#sWhale').value){$('#sWhale').value=st.whale_usd;$('#sAlert').value=st.alert_usd;$('#sWatch').value=st.watch_usd}
   if(!$('#sPause').innerHTML)$('#sPause').innerHTML=Object.entries(S.chains).map(([k,v])=>'<label class="note"><input type="checkbox" value="'+k+'" '+(S.paused.includes(k)?'checked':'')+'> '+E(v.name)+'</label>').join(' ');
   $('#tgStat').innerHTML=!S.telegram.token?'<span class="bad">● Token bot belum diisi</span>':S.telegram.chats?'<span class="ok">● Terhubung ke '+S.telegram.chats+' chat</span>':'<span class="bad">● Token ada, tapi belum ada chat. Kirim /start ke bot.</span>';
-  $('#modeNote').textContent=S.mode==='paid'?'Mode PAID: semua jaringan dipindai tiap menit dengan jendela blok lebih lebar.':'Gratis: satu jaringan dipindai per menit secara bergiliran, jadi tiap jaringan dicek kira-kira setiap 7 menit. Tombol di bawah menjalankan pemindaian satu jaringan sekarang juga.';
+  $('#modeNote').textContent=S.mode==='paid'?'Mode PAID: semua jaringan dipindai tiap menit dengan jendela blok lebih lebar.':'Gratis: satu jaringan dipindai per menit secara bergiliran, jadi tiap jaringan dicek kira-kira setiap 5 menit. Tombol di bawah menjalankan pemindaian satu jaringan sekarang juga.';
   if(!S.admin)$('#keyStat').innerHTML='<span class="bad">ADMIN_KEY belum diisi di Cloudflare (Settings → Variables and Secrets).</span>';
 }
 async function loadTx(){

@@ -1,4 +1,4 @@
-// Pemindai jaringan EVM: Ethereum, BNB Chain, Base, HyperEVM, Robinhood Chain.
+// Pemindai jaringan EVM: Ethereum, BNB Chain, HyperEVM.
 import { EVM_CHAINS, TRANSFER_TOPIC } from './chains.js';
 import { rpc, rpcBatch } from './net.js';
 import { getState, setState, now } from './db.js';
