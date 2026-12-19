@@ -85,9 +85,9 @@ console.log('eth', r.eth);
 assert.equal(r.eth.ok, true);
 assert.equal(r.eth.found, 2);         // 900K USDT + 200 ETH ($800K); $5K diabaikan
 assert.equal(r.eth.saved, 2);
-assert.equal(r.eth.alerts, 2);        // keduanya >= $500K
+assert.equal(r.eth.alerts, 0, 'USDT & ETH tidak dikirim ke Telegram');
 assert.equal(r.telegram.ok, true);
-assert.ok(sent.some(m => m.text.includes('WHALE ALERT')), 'alert terkirim');
+assert.ok(!sent.some(m => m.text.includes('WHALE ALERT')), 'tidak ada alert transfer spot koin besar');
 
 r = await (await post('/api/run?task=eth')).json();
 assert.equal(r.eth.saved, 0, 'tidak dobel');

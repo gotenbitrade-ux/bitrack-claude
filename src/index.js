@@ -1,6 +1,6 @@
 // BITRACK — pemantau wallet whale multi-chain (Cloudflare Worker + D1 + Telegram)
 import { EVM_CHAINS, TASKS, CHAIN_INFO } from './chains.js';
-import { getState, setState, getSettings, saveTransfers, watchedSet, saveRun, now } from './db.js';
+import { getState, setState, getSettings, saveTransfers, watchedSet, saveRun, now, isSpotNoise } from './db.js';
 import { getPrices } from './net.js';
 import { scanEvm } from './evm.js';
 import { discoverSolana, monitorSolana } from './solana.js';
@@ -29,8 +29,9 @@ async function processResults(env, chainKey, transfers, settings) {
   const keep = transfers.filter(t =>
     t.usd >= settings.whale_usd || ((watched.has(t.from) || watched.has(t.to)) && t.usd >= settings.watch_usd));
   const fresh = await saveTransfers(env, keep);
-  const alerts = fresh.filter(t =>
-    t.usd >= settings.alert_usd || ((watched.has(t.from) || watched.has(t.to)) && t.usd >= settings.watch_usd));
+  // Telegram hanya untuk yang sesuai fokus: transfer spot ETH/BTC/BNB, stablecoin & exchange tidak dikirim
+  const alerts = fresh.filter(t => !isSpotNoise(t) &&
+    (t.usd >= settings.alert_usd || ((watched.has(t.from) || watched.has(t.to)) && t.usd >= settings.watch_usd)));
   if (alerts.length) {
     alerts.sort((a, b) => b.usd - a.usd);
     const sent = await sendToAll(env, alertText(alerts, watched));

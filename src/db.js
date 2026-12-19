@@ -2,6 +2,14 @@
 import { MAJOR_ASSETS, STABLE_ASSETS, baseAsset, isExchange } from './chains.js';
 export const now = () => Math.floor(Date.now() / 1000);
 
+// Transfer SPOT yang bukan fokus (koin besar ETH/BNB/BTC & wrapped, stablecoin, atau melibatkan exchange).
+// Transfer seperti ini tidak menyimpan wallet baru dan tidak dikirim ke Telegram. Trade perp tidak terkena.
+export function isSpotNoise(t) {
+  if (t.kind === 'trade') return false;
+  const asset = baseAsset(t.asset);
+  return MAJOR_ASSETS.has(asset) || STABLE_ASSETS.has(asset) || isExchange(t.from) || isExchange(t.to);
+}
+
 export async function getState(env, key, fallback = null) {
   const r = await env.DB.prepare('SELECT value FROM state WHERE key = ?').bind(key).first();
   if (!r) return fallback;
@@ -60,9 +68,7 @@ export async function saveTransfers(env, list) {
     // Aturan ini hanya untuk transfer SPOT (bukan trade perp): wallet baru TIDAK disimpan bila
     // koinnya koin besar (ETH/BNB/BTC & versi wrapped) atau stablecoin, atau bila salah satu sisi
     // transfer adalah exchange (deposit / penarikan / exchange ke exchange). Trader perp selalu disimpan.
-    const spot = t.kind !== 'trade';
-    const asset = baseAsset(t.asset);
-    const skipNew = spot && (MAJOR_ASSETS.has(asset) || STABLE_ASSETS.has(asset) || isExchange(t.from) || isExchange(t.to));
+    const skipNew = isSpotNoise(t);
     for (const a of [t.from, t.to]) {
       if (!a || /^0x0+$/.test(a)) continue;
       if (skipNew) stmts.push(bump.bind(t.ts, t.usd, t.usd, t.chain, a));
