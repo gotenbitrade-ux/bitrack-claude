@@ -230,7 +230,7 @@ $('#tgTest').onclick=async()=>{try{const r=await call('/api/telegram/test',{meth
 $('#sBtn').onclick=async()=>{try{await call('/api/settings',{method:'POST',body:JSON.stringify({whale_usd:$('#sWhale').value,alert_usd:$('#sAlert').value,watch_usd:$('#sWatch').value,perp_usd:$('#sPerp').value,paused:[...document.querySelectorAll('#sPause input:checked')].map(i=>i.value)})});toast('Pengaturan disimpan');loadStats()}catch(e){toast(e.message)}};
 $('#runBtns').innerHTML=Object.entries({...TASKN,perp:'Trader Perp'}).map(([k,v])=>'<button class="b" data-run="'+k+'">'+v+'</button>').join('');
 $('#runBtns').onclick=async e=>{const k=e.target.dataset.run;if(!k)return;$('#runOut').textContent='Menjalankan '+k+'…';try{const r=await call('/api/run?task='+k,{method:'POST',body:'{}'});$('#runOut').textContent=JSON.stringify(r,null,2);loadStats()}catch(err){$('#runOut').textContent=err.message}};
-const fnum=v=>v==null?'—':Number(Number(v).toPrecision(6)).toLocaleString('en-US');
+const fnum=v=>{if(v==null)return'—';v=Number(v);return Math.abs(v)>=1000?v.toLocaleString('en-US',{maximumFractionDigits:2}):Number(v.toPrecision(6)).toLocaleString('en-US',{maximumFractionDigits:8})};
 function actUrl(c,h){if(!h||h.startsWith('tid:'))return null;if(c==='sol')return 'https://solscan.io/tx/'+h;if(c==='hype')return 'https://app.hyperliquid.xyz/explorer/tx/'+h;return exp(c)+'/tx/'+h}
 function closeWallet(){$('#wmodal').hidden=true;if(location.hash.startsWith('#/wallet/'))history.pushState('',document.title,location.pathname+location.search)}
 function routeWallet(){const p=location.hash.split('/');if(p[0]==='#'&&p[1]==='wallet'&&p[2]&&p[3]){showWallet(p[2],p[3])}else $('#wmodal').hidden=true}
