@@ -8,6 +8,7 @@ import { scanHyperCore } from './hyper.js';
 import { pollTelegram, sendToAll, alertText } from './telegram.js';
 import { HTML } from './ui.js';
 import { perpTick, perpList } from './perp.js';
+import { walletDetail } from './wallet.js';
 
 // ---------- Pemindaian ----------
 async function runTask(env, task, prices, settings, scale) {
@@ -131,6 +132,14 @@ async function api(req, env, url, ctx) {
       `SELECT * FROM transfers ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ts DESC, id DESC LIMIT ?`
     ).bind(...args, limit).all();
     return json(r.results);
+  }
+
+  if (p === '/api/wallet' && m === 'GET') {
+    const chain = q.get('chain');
+    if (!CHAIN_INFO[chain]) return json({ error: 'Jaringan tidak dikenal' }, 400);
+    const a = normAddr(chain, q.get('address') || '');
+    if (!validAddr(chain, a)) return json({ error: 'Format alamat tidak valid' }, 400);
+    return json(await walletDetail(env, chain, a));
   }
 
   if (p === '/api/perp' && m === 'GET') {

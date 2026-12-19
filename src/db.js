@@ -1,5 +1,5 @@
 // Helper database D1
-import { MAJOR_ASSETS, baseAsset, isExchange } from './chains.js';
+import { MAJOR_ASSETS, STABLE_ASSETS, baseAsset, isExchange } from './chains.js';
 export const now = () => Math.floor(Date.now() / 1000);
 
 export async function getState(env, key, fallback = null) {
@@ -57,14 +57,15 @@ export async function saveTransfers(env, list) {
        tx_count = tx_count + 1 WHERE chain = ? AND address = ?`
   );
   for (const t of fresh) {
-    // Aturan ini hanya untuk transfer SPOT (bukan trade perp): wallet baru TIDAK disimpan untuk
-    // transfer koin besar (ETH/BNB/BTC & versi wrapped) dan transfer dari exchange ke exchange.
-    // Alamat exchange sendiri tidak pernah disimpan. Trader perp selalu disimpan.
+    // Aturan ini hanya untuk transfer SPOT (bukan trade perp): wallet baru TIDAK disimpan bila
+    // koinnya koin besar (ETH/BNB/BTC & versi wrapped) atau stablecoin, atau bila salah satu sisi
+    // transfer adalah exchange (deposit / penarikan / exchange ke exchange). Trader perp selalu disimpan.
     const spot = t.kind !== 'trade';
-    const skipNew = spot && (MAJOR_ASSETS.has(baseAsset(t.asset)) || (isExchange(t.from) && isExchange(t.to)));
+    const asset = baseAsset(t.asset);
+    const skipNew = spot && (MAJOR_ASSETS.has(asset) || STABLE_ASSETS.has(asset) || isExchange(t.from) || isExchange(t.to));
     for (const a of [t.from, t.to]) {
       if (!a || /^0x0+$/.test(a)) continue;
-      if (skipNew || (spot && isExchange(a))) stmts.push(bump.bind(t.ts, t.usd, t.usd, t.chain, a));
+      if (skipNew) stmts.push(bump.bind(t.ts, t.usd, t.usd, t.chain, a));
       else stmts.push(upsert.bind(t.chain, a, t.kind === 'trade' ? 'trader' : 'auto', t.ts, t.ts, t.usd, t.usd));
     }
   }

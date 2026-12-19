@@ -3,7 +3,7 @@
 Website pemantau wallet besar di **Ethereum, Solana, BNB Chain, dan Hyperliquid (HyperEVM + HyperCore)**.
 
 - Memindai transaksi besar otomatis **setiap menit** (Cloudflare Cron).
-- **Menyimpan wallet** yang mengirim/menerima transfer ≥ ambang. Fokusnya whale yang membeli koin di luar koin besar, jadi untuk **transfer spot** wallet **tidak** disimpan bila koinnya ETH/BNB/BTC (termasuk WETH, WBNB, WBTC) atau bila transfernya exchange → exchange, dan alamat exchange terpusat (daftar bawaan di `src/chains.js`) tidak disimpan. Aturan ini **tidak berlaku untuk perp**: trader perp (termasuk BTC/ETH/BNB) tetap disimpan dan posisinya tetap dicatat di halaman Trader Perp.
+- **Menyimpan wallet** yang mengirim/menerima transfer ≥ ambang. Fokusnya whale yang membeli koin di luar koin besar, jadi untuk **transfer spot** wallet **tidak** disimpan bila koinnya ETH/BNB/BTC (termasuk WETH, WBNB, WBTC) atau stablecoin (USDT, USDC, dll.), atau bila salah satu sisi transfer adalah exchange terpusat (daftar bawaan di `src/chains.js`: deposit, penarikan, maupun exchange → exchange). Aturan ini **tidak berlaku untuk perp**: trader perp (termasuk BTC/ETH/BNB) tetap disimpan dan posisinya tetap dicatat di halaman Trader Perp.
 - **Notifikasi Telegram** ke iPhone untuk transaksi ≥ $500K (bisa diubah), dan untuk wallet berbintang ⭐ mulai $50K.
 - Dashboard web: daftar transaksi besar, daftar wallet, label, bintang, tambah wallet manual, pengaturan.
 

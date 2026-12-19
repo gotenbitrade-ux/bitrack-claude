@@ -36,18 +36,29 @@ globalThis.fetch = async (url, opt = {}) => {
     if (u.endsWith('/getUpdates')) return ok({ ok: true, result: [{ update_id: 7, message: { text: '/start', chat: { id: 123, first_name: 'Sely' } } }] });
     sent.push(body); return ok({ ok: true });
   }
+  if (u.includes('eth.blockscout.com/api/v2/addresses/')) return ok({ items: [
+    { token: { symbol: 'UNI', name: 'Uniswap', decimals: '18', exchange_rate: '4', address_hash: '0xUNI' }, value: '1' + '0'.repeat(23) },
+    { token: { symbol: 'UСDC', name: 'spam', decimals: '6', exchange_rate: null }, value: '1000000' }] });
+  if (u.includes('api.ethplorer.io/getAddressInfo')) return ok({ ETH: { balance: 12.5, price: { rate: 4000 } }, tokens: [
+    { tokenInfo: { symbol: 'PEPE', name: 'Pepe', decimals: '18', address: '0xpepe', price: { rate: 0.00001 } }, rawBalance: '5' + '0'.repeat(28) },
+    { tokenInfo: { symbol: 'SPAM', decimals: '0', price: false }, balance: 100 }] });
+  if (u.includes('api.ethplorer.io/getAddressHistory')) return ok({ operations: [{ timestamp: 1700000000, transactionHash: '0xop1', tokenInfo: { symbol: 'PEPE', decimals: '18', price: { rate: 0.00001 } }, from: '0x' + '9'.repeat(40), to: '0x' + 'a'.repeat(40), value: '1' + '0'.repeat(28) }] });
+  if (u.includes('api.ethplorer.io/getAddressTransactions')) return ok([{ timestamp: 1700000100, hash: '0xtx1', from: '0x' + 'a'.repeat(40), to: '0x' + '8'.repeat(40), value: 2, usdValue: 8000, success: true }]);
   if (u.includes('hyperliquid.xyz/info')) {
     if (body.type === 'allMids') return ok({ BTC: '100000', ETH: '4000', SOL: '200', HYPE: '40', BNB: '900' });
     if (body.type === 'recentTrades') return ok(body.coin === 'BTC' ? [{ coin: 'BTC', side: 'B', px: '100000', sz: '12', time: Date.now(), hash: '0x' + 'ab'.repeat(32), tid: 1, users: ['0x' + '1'.repeat(40), '0x' + '2'.repeat(40)] }] : []);
     if (body.type === 'clearinghouseState') return ok(perpOpen ? { marginSummary: { accountValue: '2000000' }, assetPositions: [
       { position: { coin: 'BTC', szi: '-15', entryPx: '101000', positionValue: '1500000', unrealizedPnl: '15000', leverage: { value: 10 }, liquidationPx: '140000', marginUsed: '150000' } },
       { position: { coin: 'ETH', szi: '10', entryPx: '4000', positionValue: '40000', unrealizedPnl: '0', leverage: { value: 5 }, marginUsed: '8000' } }] } : { assetPositions: [] });
+    if (body.type === 'spotClearinghouseState') return ok({ balances: [{ coin: 'USDC', total: '250000', entryNtl: '0' }, { coin: 'PURR', total: '1000', entryNtl: '200' }] });
+    if (body.type === 'userFills') return ok([{ coin: 'BTC', px: '100000', sz: '2', side: 'B', time: Date.now(), hash: '0xfill', dir: 'Open Long', closedPnl: '0' }]);
     if (body.type === 'userNonFundingLedgerUpdates') return ok([{ time: Date.now(), hash: '0x' + 'cd'.repeat(32), delta: { type: 'withdraw', usdc: '750000' } }]);
   }
   const calls = Array.isArray(body) ? body : [body];
   const res = calls.map(c => {
     let result;
     if (c.method === 'eth_blockNumber') result = '0x64';
+    if (c.method === 'eth_getBalance') result = '0x' + (10n * 10n ** 18n).toString(16);
     if (c.method === 'eth_getLogs') result = [usdtLog('0x' + 'a'.repeat(40), '0x' + 'b'.repeat(40), 900000), usdtLog('0x' + 'c'.repeat(40), '0x' + 'd'.repeat(40), 5000)];
     if (c.method === 'eth_getBlockByNumber') result = { number: c.params[0], timestamp: '0x6560f000', transactions: [
       { hash: '0xnat1', from: '0x' + 'E'.repeat(40), to: '0x' + 'f'.repeat(40), value: '0x' + (200n * 10n ** 18n).toString(16) },
@@ -111,10 +122,19 @@ await post('/api/run?task=perp'); await post('/api/run?task=perp');
 pp = await (await worker.fetch(new Request('https://x/api/perp?status=closed'), env)).json();
 assert.equal(pp.length, 2, 'posisi ditutup masuk riwayat');
 
+let wd = await (await worker.fetch(new Request('https://x/api/wallet?chain=eth&address=0x' + 'A'.repeat(40)), env)).json();
+console.log('wallet eth', wd.total_usd, wd.balances.map(b => b.symbol + '=' + Math.round(b.usd ?? -1)), wd.activity.length, wd.errors);
+assert.equal(Math.round(wd.total_usd), 40000 + 400000, 'ETH 10 (RPC) * 4000 + UNI 100000 * 4 dari Blockscout');
+assert.equal(wd.unpriced, 1);
+assert.equal(wd.activity.length, 2);
+wd = await (await worker.fetch(new Request('https://x/api/wallet?chain=hype&address=0x' + '1'.repeat(40)), env)).json();
+console.log('wallet hype', Math.round(wd.total_usd), wd.perp?.positions?.length, wd.activity[0]?.dir, wd.errors);
+assert.ok(wd.balances.some(b => b.symbol === 'PURR' && Math.round(b.usd) === 200) && wd.activity[0].dir.startsWith('BELI'));
+
 const wl = await (await worker.fetch(new Request('https://x/api/wallets'), env)).json();
 console.log('wallets', wl.length, wl.map(w => w.chain + ':' + w.address.slice(0, 8)));
 assert.ok(!wl.some(w => w.address === '0x' + 'e'.repeat(40) || w.address === '0x' + 'f'.repeat(40)), 'transfer ETH native tidak menyimpan wallet');
-assert.ok(wl.some(w => w.address === '0x' + 'a'.repeat(40)), 'transfer USDT tetap menyimpan wallet');
+assert.ok(!wl.some(w => w.address === '0x' + 'a'.repeat(40)), 'transfer stablecoin USDT tidak menyimpan wallet');
 assert.ok(wl.some(w => w.address === '0x' + '2'.repeat(40) && w.source === 'trader'), 'trader BTC-PERP tetap disimpan (aturan koin besar hanya untuk spot)');
 const perpOpenNow = await (await worker.fetch(new Request('https://x/api/perp?status=closed'), env)).json();
 assert.ok(perpOpenNow.some(p => p.coin === 'BTC'), 'posisi perp BTC tetap tercatat di halaman Trader Perp');

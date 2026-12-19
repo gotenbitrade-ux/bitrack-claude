@@ -70,6 +70,8 @@ export const TASKS = ['eth', 'bnb', 'hype', 'sol', 'hypercore'];
 // Koin besar: transfernya tidak membuat wallet baru disimpan (fokus ke whale yang membeli koin lebih kecil)
 export const MAJOR_ASSETS = new Set(['ETH', 'WETH', 'BNB', 'WBNB', 'BTC', 'WBTC']);
 export const baseAsset = a => String(a || '').split(/[- ]/)[0].toUpperCase();
+// Stablecoin: transfernya juga tidak membuat wallet baru disimpan (bukan pembelian koin kecil)
+export const STABLE_ASSETS = new Set(['USDT', 'USDC', 'USDT0', 'DAI', 'FDUSD', 'USDE', 'PYUSD', 'TUSD']);
 
 // Alamat hot wallet exchange terpusat (daftar bawaan, huruf kecil). Tidak pernah disimpan sebagai whale.
 export const EXCHANGES = new Set([
