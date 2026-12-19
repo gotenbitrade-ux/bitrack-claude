@@ -46,3 +46,36 @@ CREATE TABLE IF NOT EXISTS chats (
   name     TEXT,
   created  INTEGER NOT NULL
 );
+
+-- Pelacak trader perp Hyperliquid
+CREATE TABLE IF NOT EXISTS perp_traders (
+  user          TEXT PRIMARY KEY,
+  first_seen    INTEGER NOT NULL,
+  checked_at    INTEGER NOT NULL DEFAULT 0,
+  priority      INTEGER NOT NULL DEFAULT 0,
+  has_open      INTEGER NOT NULL DEFAULT 0,
+  account_value REAL
+);
+CREATE INDEX IF NOT EXISTS idx_perp_traders_pick ON perp_traders (priority DESC, has_open DESC, checked_at);
+
+CREATE TABLE IF NOT EXISTS perp_positions (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  user         TEXT NOT NULL,
+  coin         TEXT NOT NULL,
+  side         TEXT NOT NULL,
+  size         REAL NOT NULL,
+  entry_px     REAL NOT NULL,
+  notional     REAL NOT NULL,
+  mark_px      REAL,
+  leverage     REAL,
+  liq_px       REAL,
+  margin       REAL,
+  upnl         REAL NOT NULL DEFAULT 0,
+  max_notional REAL NOT NULL DEFAULT 0,
+  opened_at    INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL,
+  closed_at    INTEGER,
+  status       TEXT NOT NULL DEFAULT 'open'
+);
+CREATE INDEX IF NOT EXISTS idx_perp_pos_status ON perp_positions (status, notional DESC);
+CREATE INDEX IF NOT EXISTS idx_perp_pos_user ON perp_positions (user, status);

@@ -9,6 +9,18 @@ Website pemantau wallet besar di **Ethereum, Solana, BNB Chain, dan Hyperliquid 
 
 Semua sumber data publik dan gratis, **tanpa API key berbayar**.
 
+## Trader Perp (Hyperliquid)
+
+Halaman **Trader Perp** mencatat posisi perpetual di Hyperliquid yang nilainya ≥ **$500K** (ambang bisa diubah di Pengaturan):
+
+- Setiap menit pemindai melihat trade besar terbaru di BTC, ETH, SOL, HYPE, XRP, DOGE, SUI, BNB, lalu mengecek posisi trader yang terlibat (6 trader per menit).
+- Posisi ≥ ambang dicatat: arah LONG/SHORT, ukuran, entry, leverage, harga likuidasi.
+- **PnL live**: posisi terbuka dihitung ulang dari harga mark Hyperliquid setiap 10 detik selama halaman dibuka.
+- Posisi yang hilang dari akun trader dipindah ke **Riwayat ditutup** dengan PnL terakhir yang terlihat.
+- Notifikasi Telegram dikirim untuk setiap posisi besar yang baru terdeteksi.
+
+Hanya Hyperliquid yang bisa dipantau, karena posisi trader di bursa terpusat (Binance, OKX, dll.) tidak publik.
+
 ## Arsitektur
 
 | Bagian | Teknologi |

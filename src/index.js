@@ -7,6 +7,7 @@ import { discoverSolana, monitorSolana } from './solana.js';
 import { scanHyperCore } from './hyper.js';
 import { pollTelegram, sendToAll, alertText } from './telegram.js';
 import { HTML } from './ui.js';
+import { perpTick, perpList } from './perp.js';
 
 // ---------- Pemindaian ----------
 async function runTask(env, task, prices, settings, scale) {
@@ -47,6 +48,12 @@ async function tick(env, only) {
   try { summary.telegram = await pollTelegram(env); } catch (e) { summary.telegram = { ok: false, reason: e.message }; }
   const prices = await getPrices(env);
   if (!prices) return { error: 'Harga tidak tersedia', summary };
+
+  if (!only || only === 'perp') {
+    try { summary.perp = await perpTick(env, settings); await saveRun(env, 'perp', { ok: true, ...summary.perp }); }
+    catch (e) { summary.perp = { ok: false, error: String(e.message || e).slice(0, 300) }; await saveRun(env, 'perp', summary.perp); }
+    if (only === 'perp') return summary;
+  }
 
   let tasks;
   if (only) tasks = [only];
@@ -103,7 +110,7 @@ async function api(req, env, url, ctx) {
       env.DB.prepare('SELECT COUNT(*) c FROM chats').first(),
     ]);
     const runs = {};
-    for (const t of TASKS) runs[t] = await getState(env, 'run:' + t);
+    for (const t of [...TASKS, 'perp']) runs[t] = await getState(env, 'run:' + t);
     return json({
       chains: CHAIN_INFO, wallets: w.results, last24h: t24.results, runs,
       prices: (await getState(env, 'prices'))?.p || null,
@@ -124,6 +131,11 @@ async function api(req, env, url, ctx) {
       `SELECT * FROM transfers ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ts DESC, id DESC LIMIT ?`
     ).bind(...args, limit).all();
     return json(r.results);
+  }
+
+  if (p === '/api/perp' && m === 'GET') {
+    const status = q.get('status') === 'closed' ? 'closed' : 'open';
+    return json(await perpList(env, status, Math.min(Number(q.get('limit') || 100), 300)));
   }
 
   if (p === '/api/wallets' && m === 'GET') {
@@ -184,7 +196,7 @@ async function api(req, env, url, ctx) {
     }
     if (p === '/api/run' && m === 'POST') {
       const only = q.get('task');
-      if (only && !TASKS.includes(only)) return json({ error: 'Tugas tidak dikenal' }, 400);
+      if (only && only !== 'perp' && !TASKS.includes(only)) return json({ error: 'Tugas tidak dikenal' }, 400);
       return json(await tick(env, only || undefined));
     }
   }

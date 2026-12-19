@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS = {
   whale_usd: 100000,   // transfer >= ini: simpan wallet pengirim & penerima
   alert_usd: 500000,   // transfer >= ini: kirim notifikasi Telegram
   watch_usd: 50000,    // wallet berbintang: notifikasi mulai dari angka ini
+  perp_usd: 500000,    // posisi perp Hyperliquid >= ini: dicatat di halaman Trader Perp
 };
 
 export async function getSettings(env) {

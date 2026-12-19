@@ -27,6 +27,7 @@ const usdtLog = (from, to, amount6) => ({
 });
 const sent = [];
 let solCalls = 0;
+let perpOpen = true;
 globalThis.fetch = async (url, opt = {}) => {
   const u = String(url);
   const body = opt.body ? JSON.parse(opt.body) : null;
@@ -38,6 +39,9 @@ globalThis.fetch = async (url, opt = {}) => {
   if (u.includes('hyperliquid.xyz/info')) {
     if (body.type === 'allMids') return ok({ BTC: '100000', ETH: '4000', SOL: '200', HYPE: '40', BNB: '900' });
     if (body.type === 'recentTrades') return ok(body.coin === 'BTC' ? [{ coin: 'BTC', side: 'B', px: '100000', sz: '12', time: Date.now(), hash: '0x' + 'ab'.repeat(32), tid: 1, users: ['0x' + '1'.repeat(40), '0x' + '2'.repeat(40)] }] : []);
+    if (body.type === 'clearinghouseState') return ok(perpOpen ? { marginSummary: { accountValue: '2000000' }, assetPositions: [
+      { position: { coin: 'BTC', szi: '-15', entryPx: '101000', positionValue: '1500000', unrealizedPnl: '15000', leverage: { value: 10 }, liquidationPx: '140000', marginUsed: '150000' } },
+      { position: { coin: 'ETH', szi: '10', entryPx: '4000', positionValue: '40000', unrealizedPnl: '0', leverage: { value: 5 }, marginUsed: '8000' } }] } : { assetPositions: [] });
     if (body.type === 'userNonFundingLedgerUpdates') return ok([{ time: Date.now(), hash: '0x' + 'cd'.repeat(32), delta: { type: 'withdraw', usdc: '750000' } }]);
   }
   const calls = Array.isArray(body) ? body : [body];
@@ -94,6 +98,18 @@ assert.equal(r.sol.saved, 2, '4000 SOL ($800K) + 2M USDC keluar');
 const solTx = await (await worker.fetch(new Request('https://x/api/transfers?chain=sol'), env)).json();
 console.log(solTx.map(t => `${t.asset} ${t.usd} ${t.from_addr.slice(0, 5)}->${t.to_addr.slice(0, 5)}`));
 assert.ok(solTx.every(t => t.from_addr.startsWith('WhaLe') && t.to_addr.startsWith('CexHot')));
+
+r = await (await post('/api/run?task=perp')).json();
+console.log('perp', r.perp);
+assert.equal(r.perp.opened, 2, 'BTC short $1.5M dari 2 trader (ETH $40K diabaikan)');
+let pp = await (await worker.fetch(new Request('https://x/api/perp'), env)).json();
+console.log(pp.map(p => `${p.coin} ${p.side} ${p.notional} pnl=${p.upnl} roe=${p.roe}`));
+assert.equal(pp[0].upnl, (100000 - 101000) * -15, 'PnL live dari mark');
+assert.ok(sent.some(m => m.text.includes('POSISI PERP')));
+perpOpen = false;
+await post('/api/run?task=perp'); await post('/api/run?task=perp');
+pp = await (await worker.fetch(new Request('https://x/api/perp?status=closed'), env)).json();
+assert.equal(pp.length, 2, 'posisi ditutup masuk riwayat');
 
 const wl = await (await worker.fetch(new Request('https://x/api/wallets'), env)).json();
 console.log('wallets', wl.length, wl.map(w => w.chain + ':' + w.address.slice(0, 8)));

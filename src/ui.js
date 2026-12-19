@@ -47,6 +47,7 @@ ol{padding-left:18px;margin:6px 0}ol li{margin:4px 0}
 .lnk{cursor:pointer;color:var(--txt)}.lnk:hover{color:var(--acc)}
 .chip{display:inline-flex;gap:6px;align-items:center;background:#16202e;border:1px solid var(--line);padding:4px 10px;border-radius:20px;font-size:12.5px}
 .chip button{background:none;border:0;color:var(--mut);cursor:pointer}
+.pos{color:var(--good)}.neg{color:var(--bad)}.b.on2{border-color:var(--acc);color:var(--acc)}
 </style>
 </head>
 <body>
@@ -60,6 +61,7 @@ ol{padding-left:18px;margin:6px 0}ol li{margin:4px 0}
   <nav>
     <button data-t="tx" class="on">Transaksi Besar</button>
     <button data-t="wl">Wallet Tersimpan</button>
+    <button data-t="pp">Trader Perp</button>
     <button data-t="st">Pengaturan</button>
   </nav>
 
@@ -90,6 +92,17 @@ ol{padding-left:18px;margin:6px 0}ol li{margin:4px 0}
     <div class="tbl"><table><thead><tr><th></th><th>Jaringan</th><th>Alamat</th><th>Label</th><th>Transfer terbesar</th><th>Total volume</th><th>Tx</th><th>Terakhir aktif</th><th></th></tr></thead><tbody id="wlBody"></tbody></table></div>
   </section>
 
+  <section id="pp" hidden>
+    <div class="bar">
+      <button class="b on2" data-ps="open">Posisi terbuka</button><button class="b" data-ps="closed">Riwayat ditutup</button>
+      <select id="pCoin"><option value="">Semua koin</option></select>
+      <select id="pSide"><option value="">Long &amp; Short</option><option>LONG</option><option>SHORT</option></select>
+      <span class="note" id="ppCount"></span> <span class="note" id="ppLive"></span>
+    </div>
+    <div class="tbl"><table><thead><tr><th>Terdeteksi</th><th>Koin</th><th>Arah</th><th>Nilai posisi</th><th>Entry</th><th>Harga kini</th><th>PnL</th><th>ROE</th><th>Lev</th><th>Likuidasi</th><th>Trader</th></tr></thead><tbody id="ppBody"></tbody></table></div>
+    <p class="note">Sumber: API publik Hyperliquid. Posisi perp yang nilainya di atas ambang dicatat saat pertama terdeteksi. PnL posisi terbuka dihitung ulang dari harga mark setiap 10 detik; PnL di riwayat adalah PnL terakhir sebelum posisi ditutup.</p>
+  </section>
+
   <section id="st" hidden>
     <div class="grid2">
       <div class="card">
@@ -113,6 +126,7 @@ ol{padding-left:18px;margin:6px 0}ol li{margin:4px 0}
         <div class="row"><label>Simpan wallet jika transfer ≥</label><input id="sWhale" type="number" min="1000" step="1000"></div>
         <div class="row"><label>Notifikasi Telegram jika ≥</label><input id="sAlert" type="number" min="1000" step="1000"></div>
         <div class="row"><label>Wallet ⭐ notifikasi jika ≥</label><input id="sWatch" type="number" min="1000" step="1000"></div>
+        <div class="row"><label>Posisi perp dicatat jika ≥</label><input id="sPerp" type="number" min="10000" step="10000"></div>
         <div class="row"><label>Jeda jaringan</label><span id="sPause"></span></div>
         <button class="b p" id="sBtn">Simpan pengaturan</button>
       </div>
@@ -153,7 +167,7 @@ async function loadStats(){
   const opts='<option value="">Semua jaringan</option>'+Object.entries(S.chains).map(([k,v])=>'<option value="'+k+'">'+E(v.name)+'</option>').join('');
   for(const id of ['#fChain','#wChain']){const el=$(id),v=el.value;el.innerHTML=opts;el.value=v}
   const a=$('#aChain'),av=a.value;a.innerHTML=Object.entries(S.chains).map(([k,v])=>'<option value="'+k+'">'+E(v.name)+'</option>').join('');if(av)a.value=av;
-  const st=S.settings;if(!$('#sWhale').value){$('#sWhale').value=st.whale_usd;$('#sAlert').value=st.alert_usd;$('#sWatch').value=st.watch_usd}
+  const st=S.settings;if(!$('#sWhale').value){$('#sWhale').value=st.whale_usd;$('#sAlert').value=st.alert_usd;$('#sWatch').value=st.watch_usd;$('#sPerp').value=st.perp_usd}
   if(!$('#sPause').innerHTML)$('#sPause').innerHTML=Object.entries(S.chains).map(([k,v])=>'<label class="note"><input type="checkbox" value="'+k+'" '+(S.paused.includes(k)?'checked':'')+'> '+E(v.name)+'</label>').join(' ');
   $('#tgStat').innerHTML=!S.telegram.token?'<span class="bad">● Token bot belum diisi</span>':S.telegram.chats?'<span class="ok">● Terhubung ke '+S.telegram.chats+' chat</span>':'<span class="bad">● Token ada, tapi belum ada chat. Kirim /start ke bot.</span>';
   $('#modeNote').textContent=S.mode==='paid'?'Mode PAID: semua jaringan dipindai tiap menit dengan jendela blok lebih lebar.':'Gratis: satu jaringan dipindai per menit secara bergiliran, jadi tiap jaringan dicek kira-kira setiap 5 menit. Tombol di bawah menjalankan pemindaian satu jaringan sekarang juga.';
@@ -173,7 +187,21 @@ async function loadWl(){
   $('#wlCount').textContent=rows.length+' wallet';
   $('#wlBody').innerHTML=rows.length?rows.map(w=>'<tr><td><button class="star '+(w.watch?'on':'')+'" data-star="'+E(w.chain)+'|'+E(w.address)+'|'+w.watch+'">★</button></td><td>'+E(S.chains[w.chain]?.name||w.chain)+'</td><td>'+addrCell(w.chain,w.address)+'</td><td><span class="lnk" data-lbl="'+E(w.chain)+'|'+E(w.address)+'">'+(w.label?E(w.label):'<span class="note">+ label</span>')+'</span> <span class="tag">'+E(w.source)+'</span></td><td class="usd">'+usd(w.max_usd)+'</td><td>'+usd(w.total_usd)+'</td><td>'+w.tx_count+'</td><td>'+ago(w.last_seen)+'</td><td><button class="star" title="Hapus" data-del="'+E(w.chain)+'|'+E(w.address)+'">🗑</button></td></tr>').join(''):'<tr><td colspan="9" class="empty">Belum ada wallet tersimpan.</td></tr>';
 }
-function tab(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['tx','wl','st'].forEach(s=>$('#'+s).hidden=s!==t);if(t==='tx')loadTx();if(t==='wl')loadWl()}
+let pStatus='open';
+const fpx=v=>v==null?'—':(v>=1000?Number(v).toLocaleString('en-US',{maximumFractionDigits:1}):Number(Number(v).toPrecision(5)).toString());
+const sgn=v=>(v>=0?'+':'-')+usd(Math.abs(v));
+async function loadPerp(){
+  const rows=await call('/api/perp?status='+pStatus+'&limit=200');
+  const coins=[...new Set(rows.map(r=>r.coin))].sort();const pc=$('#pCoin'),pv=pc.value;pc.innerHTML='<option value="">Semua koin</option>'+coins.map(c=>'<option>'+E(c)+'</option>').join('');pc.value=coins.includes(pv)?pv:'';
+  const f=rows.filter(r=>(!pc.value||r.coin===pc.value)&&(!$('#pSide').value||r.side===$('#pSide').value));
+  $('#ppCount').textContent=f.length+' posisi';
+  $('#ppLive').textContent=pStatus==='open'?'· live, diperbarui '+new Date().toLocaleTimeString('id-ID'):'';
+  $('#ppBody').innerHTML=f.length?f.map(r=>'<tr><td title="'+new Date(r.opened_at*1000).toLocaleString('id-ID')+'">'+ago(r.opened_at)+(pStatus==='closed'?' · tutup '+ago(r.closed_at)+' lalu':'')+'</td><td><b>'+E(r.coin)+'</b></td><td><span class="tag '+(r.side==='LONG'?'deposit':'withdraw')+'">'+E(r.side)+'</span></td><td class="usd">'+usd(r.notional)+'</td><td>'+fpx(r.entry_px)+'</td><td>'+fpx(r.mark_px)+'</td><td class="usd '+(r.upnl>=0?'pos':'neg')+'">'+sgn(r.upnl)+'</td><td class="'+(r.roe>=0?'pos':'neg')+'">'+(r.roe==null?'—':(r.roe*100).toFixed(1)+'%')+'</td><td>'+(r.leverage?r.leverage+'x':'—')+'</td><td>'+fpx(r.liq_px)+'</td><td>'+addrCell('hype',r.user)+'</td></tr>').join(''):'<tr><td colspan="11" class="empty">'+(pStatus==='open'?'Belum ada posisi perp di atas ambang yang terdeteksi. Pemindai mengecek trader baru setiap menit.':'Belum ada posisi yang ditutup.')+'</td></tr>';
+}
+document.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{pStatus=b.dataset.ps;document.querySelectorAll('[data-ps]').forEach(x=>x.classList.toggle('on2',x===b));loadPerp().catch(e=>toast(e.message))});
+['#pCoin','#pSide'].forEach(s=>$(s).onchange=()=>loadPerp().catch(()=>{}));
+setInterval(()=>{if(!$('#pp').hidden&&pStatus==='open')loadPerp().catch(()=>{})},10000);
+function tab(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['tx','wl','pp','st'].forEach(s=>$('#'+s).hidden=s!==t);if(t==='tx')loadTx();if(t==='wl')loadWl();if(t==='pp')loadPerp().catch(e=>toast(e.message))}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 ['#fChain','#fMin','#fKind'].forEach(s=>$(s).onchange=loadTx);
 ['#wChain','#wSort','#wWatch'].forEach(s=>$(s).onchange=loadWl);let qt;$('#wQ').oninput=()=>{clearTimeout(qt);qt=setTimeout(loadWl,300)};
@@ -190,8 +218,8 @@ document.body.addEventListener('click',async e=>{
 $('#aBtn').onclick=async()=>{try{await call('/api/wallets',{method:'POST',body:JSON.stringify({chain:$('#aChain').value,address:$('#aAddr').value,label:$('#aLabel').value,watch:$('#aWatch').checked})});$('#aAddr').value='';$('#aLabel').value='';toast('Wallet ditambahkan');loadWl()}catch(e){toast(e.message)}};
 $('#keyBtn').onclick=async()=>{localStorage.setItem('bitrack_key',$('#key').value.trim());try{await call('/api/auth',{method:'POST',body:'{}'});$('#keyStat').innerHTML='<span class="ok">✓ Admin key benar</span>'}catch(e){$('#keyStat').innerHTML='<span class="bad">'+E(e.message)+'</span>'}};
 $('#tgTest').onclick=async()=>{try{const r=await call('/api/telegram/test',{method:'POST',body:'{}'});toast(r.sent?'Terkirim ke '+r.sent+' chat':'Belum ada chat terhubung')}catch(e){toast(e.message)}};
-$('#sBtn').onclick=async()=>{try{await call('/api/settings',{method:'POST',body:JSON.stringify({whale_usd:$('#sWhale').value,alert_usd:$('#sAlert').value,watch_usd:$('#sWatch').value,paused:[...document.querySelectorAll('#sPause input:checked')].map(i=>i.value)})});toast('Pengaturan disimpan');loadStats()}catch(e){toast(e.message)}};
-$('#runBtns').innerHTML=Object.entries(TASKN).map(([k,v])=>'<button class="b" data-run="'+k+'">'+v+'</button>').join('');
+$('#sBtn').onclick=async()=>{try{await call('/api/settings',{method:'POST',body:JSON.stringify({whale_usd:$('#sWhale').value,alert_usd:$('#sAlert').value,watch_usd:$('#sWatch').value,perp_usd:$('#sPerp').value,paused:[...document.querySelectorAll('#sPause input:checked')].map(i=>i.value)})});toast('Pengaturan disimpan');loadStats()}catch(e){toast(e.message)}};
+$('#runBtns').innerHTML=Object.entries({...TASKN,perp:'Trader Perp'}).map(([k,v])=>'<button class="b" data-run="'+k+'">'+v+'</button>').join('');
 $('#runBtns').onclick=async e=>{const k=e.target.dataset.run;if(!k)return;$('#runOut').textContent='Menjalankan '+k+'…';try{const r=await call('/api/run?task='+k,{method:'POST',body:'{}'});$('#runOut').textContent=JSON.stringify(r,null,2);loadStats()}catch(err){$('#runOut').textContent=err.message}};
 $('#key').value=KEY();
 (async()=>{try{await loadStats();await loadTx()}catch(e){toast(e.message)}})();
