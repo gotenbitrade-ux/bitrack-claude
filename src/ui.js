@@ -1,0 +1,201 @@
+// Halaman web (satu file HTML, tanpa dependensi eksternal)
+export const HTML = `<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BITRACK · Whale Tracker</title>
+<meta name="theme-color" content="#07090d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐋</text></svg>">
+<style>
+:root{--bg:#07090d;--panel:#0e121a;--line:#1c2330;--txt:#e6ebf2;--mut:#7b8798;--acc:#36d7b7;--warn:#ffb547;--bad:#ff5d6c;--good:#3ddc84}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(7,9,13,.92);backdrop-filter:blur(8px);z-index:5;flex-wrap:wrap}
+.logo{font-weight:800;letter-spacing:.14em;font-size:15px}.logo span{color:var(--acc)}
+.live{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 10px var(--good);animation:p 2s infinite}@keyframes p{50%{opacity:.35}}
+.prices{display:flex;gap:14px;margin-left:auto;color:var(--mut);font-size:12.5px;flex-wrap:wrap}.prices b{color:var(--txt);font-weight:600}
+main{max-width:1280px;margin:0 auto;padding:18px 20px 60px}
+.chains{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+.card h4{margin:0 0 4px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:7px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--mut);flex:none}.dot.ok{background:var(--good)}.dot.err{background:var(--bad)}
+.card .big{font-size:18px;font-weight:700}.card small{color:var(--mut);font-size:11.5px;display:block}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px}
+nav button{background:none;border:0;color:var(--mut);padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:var(--txt);border-color:var(--acc)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input,select,button.b{background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 10px;font:inherit}
+input:focus,select:focus{outline:1px solid var(--acc)}
+button.b{cursor:pointer;font-weight:600}button.b:hover{border-color:var(--acc)}button.p{background:var(--acc);color:#04201a;border-color:var(--acc)}
+.tbl{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+tr:last-child td{border-bottom:0}tbody tr:hover{background:#121826}
+.usd{font-weight:700}.usd.h{color:var(--warn)}.usd.x{color:var(--bad)}
+.tag{display:inline-block;padding:2px 7px;border-radius:5px;font-size:11.5px;font-weight:600;background:#1a2130;color:#b8c4d6}
+.tag.trade{background:#2a2142;color:#c6a8ff}.tag.deposit{background:#123326;color:#7be3ac}.tag.withdraw{background:#3a1f22;color:#ff9aa3}
+.star{cursor:pointer;font-size:16px;color:#444d5c;background:none;border:0}.star.on{color:var(--warn)}
+.empty{padding:40px;text-align:center;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.card h3{margin:0 0 10px;font-size:14px}.row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}.row label{min-width:170px;color:var(--mut)}
+.note{color:var(--mut);font-size:12.5px}.ok{color:var(--good)}.bad{color:var(--bad)}
+ol{padding-left:18px;margin:6px 0}ol li{margin:4px 0}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1b2433;border:1px solid var(--line);padding:10px 16px;border-radius:8px;display:none;z-index:9}
+.lnk{cursor:pointer;color:var(--txt)}.lnk:hover{color:var(--acc)}
+.chip{display:inline-flex;gap:6px;align-items:center;background:#16202e;border:1px solid var(--line);padding:4px 10px;border-radius:20px;font-size:12.5px}
+.chip button{background:none;border:0;color:var(--mut);cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <div class="live"></div><div class="logo">BIT<span>RACK</span></div>
+  <div class="note">Whale tracker · ETH · Solana · BNB · Hyperliquid · Robinhood · Base</div>
+  <div class="prices" id="prices"></div>
+</header>
+<main>
+  <div class="chains" id="chains"></div>
+  <nav>
+    <button data-t="tx" class="on">Transaksi Besar</button>
+    <button data-t="wl">Wallet Tersimpan</button>
+    <button data-t="st">Pengaturan</button>
+  </nav>
+
+  <section id="tx">
+    <div class="bar">
+      <select id="fChain"></select>
+      <select id="fMin"><option value="">Semua nilai</option><option value="100000">≥ $100K</option><option value="500000">≥ $500K</option><option value="1000000">≥ $1M</option><option value="10000000">≥ $10M</option></select>
+      <select id="fKind"><option value="">Semua jenis</option><option value="transfer">Transfer</option><option value="trade">Trade (HL)</option><option value="deposit">Deposit</option><option value="withdraw">Withdraw</option></select>
+      <span id="fWallet"></span>
+      <span class="note" id="txCount"></span>
+    </div>
+    <div class="tbl"><table><thead><tr><th>Waktu</th><th>Jaringan</th><th>Jenis</th><th>Nilai</th><th>Jumlah</th><th>Dari</th><th>Ke</th><th></th></tr></thead><tbody id="txBody"></tbody></table></div>
+  </section>
+
+  <section id="wl" hidden>
+    <div class="bar">
+      <input id="wQ" placeholder="Cari alamat / label…" style="min-width:220px">
+      <select id="wChain"></select>
+      <select id="wSort"><option value="max">Transfer terbesar</option><option value="total">Total volume</option><option value="recent">Aktivitas terbaru</option><option value="count">Jumlah transaksi</option></select>
+      <label class="note"><input type="checkbox" id="wWatch"> Hanya ⭐</label>
+      <span class="note" id="wlCount"></span>
+    </div>
+    <div class="bar" id="addBox">
+      <select id="aChain"></select><input id="aAddr" placeholder="Alamat wallet" style="min-width:320px" class="mono"><input id="aLabel" placeholder="Label (opsional)">
+      <label class="note"><input type="checkbox" id="aWatch" checked> ⭐ pantau</label>
+      <button class="b p" id="aBtn">+ Tambah wallet</button>
+    </div>
+    <div class="tbl"><table><thead><tr><th></th><th>Jaringan</th><th>Alamat</th><th>Label</th><th>Transfer terbesar</th><th>Total volume</th><th>Tx</th><th>Terakhir aktif</th><th></th></tr></thead><tbody id="wlBody"></tbody></table></div>
+  </section>
+
+  <section id="st" hidden>
+    <div class="grid2">
+      <div class="card">
+        <h3>🔑 Akses admin</h3>
+        <p class="note">Admin key dipakai untuk menambah wallet, mengubah ambang, dan tes notifikasi. Disimpan hanya di browser ini.</p>
+        <div class="row"><input id="key" type="password" placeholder="ADMIN_KEY" style="flex:1"><button class="b p" id="keyBtn">Simpan</button></div>
+        <div class="note" id="keyStat"></div>
+      </div>
+      <div class="card">
+        <h3>📱 Notifikasi Telegram (iPhone)</h3>
+        <div id="tgStat" class="note"></div>
+        <ol class="note">
+          <li>Di Telegram, chat <b>@BotFather</b> → <code>/newbot</code> → salin token bot.</li>
+          <li>Cloudflare → Workers → <b>bitrack</b> → Settings → Variables and Secrets → tambah secret <code>TELEGRAM_BOT_TOKEN</code>.</li>
+          <li>Buka bot Anda di Telegram dan kirim <code>/start</code>. Dalam ±1 menit bot membalas "BITRACK terhubung".</li>
+        </ol>
+        <button class="b" id="tgTest">Kirim tes notifikasi</button>
+      </div>
+      <div class="card">
+        <h3>🐋 Ambang (USD)</h3>
+        <div class="row"><label>Simpan wallet jika transfer ≥</label><input id="sWhale" type="number" min="1000" step="1000"></div>
+        <div class="row"><label>Notifikasi Telegram jika ≥</label><input id="sAlert" type="number" min="1000" step="1000"></div>
+        <div class="row"><label>Wallet ⭐ notifikasi jika ≥</label><input id="sWatch" type="number" min="1000" step="1000"></div>
+        <div class="row"><label>Jeda jaringan</label><span id="sPause"></span></div>
+        <button class="b p" id="sBtn">Simpan pengaturan</button>
+      </div>
+      <div class="card">
+        <h3>⚙️ Pemindai</h3>
+        <p class="note" id="modeNote"></p>
+        <div class="row" id="runBtns"></div>
+        <pre class="mono note" id="runOut" style="white-space:pre-wrap;max-height:240px;overflow:auto"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S=null, walletFilter=null;
+const KEY=()=>localStorage.getItem('bitrack_key')||'';
+const TASKN={eth:'Ethereum',bnb:'BNB Chain',base:'Base',hype:'HyperEVM',robinhood:'Robinhood',sol:'Solana',hypercore:'HyperCore'};
+const usd=v=>v>=1e9?'$'+(v/1e9).toFixed(2)+'B':v>=1e6?'$'+(v/1e6).toFixed(2)+'M':v>=1e3?'$'+(v/1e3).toFixed(1)+'K':'$'+Math.round(v);
+const ago=t=>{if(!t)return'—';const s=Math.floor(Date.now()/1000)-t;return s<60?s+' dtk':s<3600?Math.floor(s/60)+' mnt':s<86400?Math.floor(s/3600)+' jam':Math.floor(s/86400)+' hari'};
+const short=a=>a?(a.length>14?a.slice(0,6)+'…'+a.slice(-4):a):'—';
+function exp(c){return S?.chains?.[c]?.explorer||''}
+function txUrl(t){if(t.chain==='hype'&&(t.kind!=='transfer'||!t.block))return t.tx_hash.startsWith('tid:')?null:'https://app.hyperliquid.xyz/explorer/tx/'+t.tx_hash;return exp(t.chain)+'/tx/'+t.tx_hash}
+function aUrl(c,a){return c==='sol'?'https://solscan.io/account/'+a:c==='hype'?'https://app.hyperliquid.xyz/explorer/address/'+a:exp(c)+'/address/'+a}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._);t._=setTimeout(()=>t.style.display='none',3500)}
+async function call(path,opt={}){opt.headers={'content-type':'application/json','x-admin-key':KEY(),...(opt.headers||{})};const r=await fetch(path,opt);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j}
+function addrCell(c,a){if(!a)return'<span class="note">—</span>';return '<span class="mono lnk" data-w="'+E(c)+'|'+E(a)+'" title="'+E(a)+'">'+E(short(a))+'</span> <a href="'+E(aUrl(c,a))+'" target="_blank" rel="noopener">↗</a>'}
+
+async function loadStats(){
+  S=await call('/api/stats');
+  const p=S.prices||{};
+  $('#prices').innerHTML=['BTC','ETH','SOL','BNB','HYPE'].filter(k=>p[k]).map(k=>k+' <b>$'+Number(p[k]).toLocaleString('en-US',{maximumFractionDigits:2})+'</b>').join('');
+  const w={},t={};S.wallets.forEach(x=>w[x.chain]=x);S.last24h.forEach(x=>t[x.chain]=x);
+  $('#chains').innerHTML=Object.keys(TASKN).map(k=>{const ck=k==='hypercore'?'hype':k;const r=S.runs[k];const cls=!r?'':r.ok?'ok':'err';
+    const info=!r?'Belum jalan':r.ok?('Scan '+ago(r.at)+' lalu'+(r.found!=null?' · '+r.found+' besar':'')):('Error: '+E(r.error||'').slice(0,60));
+    return '<div class="card" title="'+E(r?JSON.stringify(r):'')+'"><h4><span class="dot '+cls+'"></span>'+TASKN[k]+'</h4><div class="big">'+(t[ck]?.c||0)+' <small style="display:inline">tx 24j</small></div><small>'+(w[ck]?.c||0)+' wallet · '+info+'</small></div>'}).join('');
+  const opts='<option value="">Semua jaringan</option>'+Object.entries(S.chains).map(([k,v])=>'<option value="'+k+'">'+E(v.name)+'</option>').join('');
+  for(const id of ['#fChain','#wChain']){const el=$(id),v=el.value;el.innerHTML=opts;el.value=v}
+  const a=$('#aChain'),av=a.value;a.innerHTML=Object.entries(S.chains).map(([k,v])=>'<option value="'+k+'">'+E(v.name)+'</option>').join('');if(av)a.value=av;
+  const st=S.settings;if(!$('#sWhale').value){$('#sWhale').value=st.whale_usd;$('#sAlert').value=st.alert_usd;$('#sWatch').value=st.watch_usd}
+  if(!$('#sPause').innerHTML)$('#sPause').innerHTML=Object.entries(S.chains).map(([k,v])=>'<label class="note"><input type="checkbox" value="'+k+'" '+(S.paused.includes(k)?'checked':'')+'> '+E(v.name)+'</label>').join(' ');
+  $('#tgStat').innerHTML=!S.telegram.token?'<span class="bad">● Token bot belum diisi</span>':S.telegram.chats?'<span class="ok">● Terhubung ke '+S.telegram.chats+' chat</span>':'<span class="bad">● Token ada, tapi belum ada chat. Kirim /start ke bot.</span>';
+  $('#modeNote').textContent=S.mode==='paid'?'Mode PAID: semua jaringan dipindai tiap menit dengan jendela blok lebih lebar.':'Mode FREE: satu jaringan dipindai per menit secara bergiliran (batas paket gratis Cloudflare). Ganti variabel MODE=paid setelah upgrade ke Workers Paid untuk cakupan penuh.';
+  if(!S.admin)$('#keyStat').innerHTML='<span class="bad">ADMIN_KEY belum diisi di Cloudflare (Settings → Variables and Secrets).</span>';
+}
+async function loadTx(){
+  const q=new URLSearchParams();if($('#fChain').value)q.set('chain',$('#fChain').value);if($('#fMin').value)q.set('min',$('#fMin').value);if($('#fKind').value)q.set('kind',$('#fKind').value);if(walletFilter)q.set('wallet',walletFilter.a);q.set('limit','200');
+  const rows=await call('/api/transfers?'+q);
+  $('#fWallet').innerHTML=walletFilter?'<span class="chip mono">'+E(short(walletFilter.a))+' <button id="clrW">✕</button></span>':'';
+  $('#txCount').textContent=rows.length+' transaksi';
+  const alertU=S?.settings?.alert_usd||5e5;
+  $('#txBody').innerHTML=rows.length?rows.map(t=>{const u=txUrl(t);return '<tr><td title="'+new Date(t.ts*1000).toLocaleString('id-ID')+'">'+ago(t.ts)+'</td><td>'+E(S.chains[t.chain]?.name||t.chain)+'</td><td><span class="tag '+E(t.kind)+'">'+E(t.kind)+'</span></td><td class="usd '+(t.usd>=1e7?'x':t.usd>=alertU?'h':'')+'">'+usd(t.usd)+(t.alerted?' 🔔':'')+'</td><td>'+Number(t.amount.toPrecision(6)).toLocaleString('en-US')+' '+E(t.asset)+'</td><td>'+addrCell(t.chain,t.from_addr)+'</td><td>'+addrCell(t.chain,t.to_addr)+'</td><td>'+(u?'<a href="'+E(u)+'" target="_blank" rel="noopener">tx ↗</a>':'')+'</td></tr>'}).join(''):'<tr><td colspan="8" class="empty">Belum ada transaksi besar. Pemindai berjalan otomatis tiap menit.</td></tr>';
+}
+async function loadWl(){
+  const q=new URLSearchParams();if($('#wChain').value)q.set('chain',$('#wChain').value);if($('#wQ').value)q.set('q',$('#wQ').value);q.set('sort',$('#wSort').value);if($('#wWatch').checked)q.set('watch','1');
+  const rows=await call('/api/wallets?'+q);
+  $('#wlCount').textContent=rows.length+' wallet';
+  $('#wlBody').innerHTML=rows.length?rows.map(w=>'<tr><td><button class="star '+(w.watch?'on':'')+'" data-star="'+E(w.chain)+'|'+E(w.address)+'|'+w.watch+'">★</button></td><td>'+E(S.chains[w.chain]?.name||w.chain)+'</td><td>'+addrCell(w.chain,w.address)+'</td><td><span class="lnk" data-lbl="'+E(w.chain)+'|'+E(w.address)+'">'+(w.label?E(w.label):'<span class="note">+ label</span>')+'</span> <span class="tag">'+E(w.source)+'</span></td><td class="usd">'+usd(w.max_usd)+'</td><td>'+usd(w.total_usd)+'</td><td>'+w.tx_count+'</td><td>'+ago(w.last_seen)+'</td><td><button class="star" title="Hapus" data-del="'+E(w.chain)+'|'+E(w.address)+'">🗑</button></td></tr>').join(''):'<tr><td colspan="9" class="empty">Belum ada wallet tersimpan.</td></tr>';
+}
+function tab(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['tx','wl','st'].forEach(s=>$('#'+s).hidden=s!==t);if(t==='tx')loadTx();if(t==='wl')loadWl()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+['#fChain','#fMin','#fKind'].forEach(s=>$(s).onchange=loadTx);
+['#wChain','#wSort','#wWatch'].forEach(s=>$(s).onchange=loadWl);let qt;$('#wQ').oninput=()=>{clearTimeout(qt);qt=setTimeout(loadWl,300)};
+document.body.addEventListener('click',async e=>{
+  const el=e.target;
+  if(el.id==='clrW'){walletFilter=null;loadTx();return}
+  if(el.dataset.w){const [c,a]=el.dataset.w.split('|');walletFilter={c,a};$('#fChain').value=c;tab('tx');return}
+  try{
+    if(el.dataset.star){const [c,a,w]=el.dataset.star.split('|');await call('/api/wallets?chain='+c+'&address='+encodeURIComponent(a),{method:'PATCH',body:JSON.stringify({watch:w!=='1'})});loadWl()}
+    if(el.dataset.lbl){const [c,a]=el.dataset.lbl.split('|');const l=prompt('Label untuk '+a);if(l===null)return;await call('/api/wallets?chain='+c+'&address='+encodeURIComponent(a),{method:'PATCH',body:JSON.stringify({label:l})});loadWl()}
+    if(el.dataset.del){const [c,a]=el.dataset.del.split('|');if(!confirm('Hapus wallet '+a+' dari daftar?'))return;await call('/api/wallets?chain='+c+'&address='+encodeURIComponent(a),{method:'DELETE'});loadWl()}
+  }catch(err){toast(err.message)}
+});
+$('#aBtn').onclick=async()=>{try{await call('/api/wallets',{method:'POST',body:JSON.stringify({chain:$('#aChain').value,address:$('#aAddr').value,label:$('#aLabel').value,watch:$('#aWatch').checked})});$('#aAddr').value='';$('#aLabel').value='';toast('Wallet ditambahkan');loadWl()}catch(e){toast(e.message)}};
+$('#keyBtn').onclick=async()=>{localStorage.setItem('bitrack_key',$('#key').value.trim());try{await call('/api/auth',{method:'POST',body:'{}'});$('#keyStat').innerHTML='<span class="ok">✓ Admin key benar</span>'}catch(e){$('#keyStat').innerHTML='<span class="bad">'+E(e.message)+'</span>'}};
+$('#tgTest').onclick=async()=>{try{const r=await call('/api/telegram/test',{method:'POST',body:'{}'});toast(r.sent?'Terkirim ke '+r.sent+' chat':'Belum ada chat terhubung')}catch(e){toast(e.message)}};
+$('#sBtn').onclick=async()=>{try{await call('/api/settings',{method:'POST',body:JSON.stringify({whale_usd:$('#sWhale').value,alert_usd:$('#sAlert').value,watch_usd:$('#sWatch').value,paused:[...document.querySelectorAll('#sPause input:checked')].map(i=>i.value)})});toast('Pengaturan disimpan');loadStats()}catch(e){toast(e.message)}};
+$('#runBtns').innerHTML=Object.entries(TASKN).map(([k,v])=>'<button class="b" data-run="'+k+'">'+v+'</button>').join('');
+$('#runBtns').onclick=async e=>{const k=e.target.dataset.run;if(!k)return;$('#runOut').textContent='Menjalankan '+k+'…';try{const r=await call('/api/run?task='+k,{method:'POST',body:'{}'});$('#runOut').textContent=JSON.stringify(r,null,2);loadStats()}catch(err){$('#runOut').textContent=err.message}};
+$('#key').value=KEY();
+(async()=>{try{await loadStats();await loadTx()}catch(e){toast(e.message)}})();
+setInterval(async()=>{try{await loadStats();if(!$('#tx').hidden)loadTx()}catch{}},30000);
+</script>
+</body>
+</html>`;
