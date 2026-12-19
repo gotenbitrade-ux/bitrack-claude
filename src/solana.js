@@ -8,6 +8,11 @@ export async function discoverSolana(env, prices, whaleUsd) {
   if (now() - last < 6 * 3600) return 0;
   const stableMints = Object.entries(SOL_MINTS).filter(([, m]) => m.price === 'USD').map(([k]) => k);
   const tops = await rpcBatch(SOL_RPC, stableMints.map(m => ['getTokenLargestAccounts', [m]]));
+  if (tops.every(r => !r || r.error)) {
+    // gagal (biasanya dibatasi RPC publik): coba lagi 30 menit lagi, bukan 6 jam
+    await setState(env, 'sol:discover', now() - 6 * 3600 + 1800);
+    return 'gagal: ' + String(tops[0]?.error || 'tanpa jawaban').slice(0, 120);
+  }
   const accs = [];
   tops.forEach((r, i) => {
     for (const a of r?.value || []) {

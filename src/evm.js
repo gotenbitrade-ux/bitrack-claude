@@ -17,7 +17,7 @@ export async function scanEvm(env, key, prices, minUsd, scale = 1) {
   const cfg = EVM_CHAINS[key];
   const latest = parseInt(await rpc(cfg.rpc, 'eth_blockNumber'), 16);
   const cursor = await getState(env, 'cursor:' + key);
-  const span = Math.max(1, Math.round(cfg.maxBlocks * scale));
+  const span = Math.max(1, Math.round(Math.max(cfg.maxBlocks, cfg.nativeBlocks) * scale));
   const nSpan = Math.max(1, Math.round(cfg.nativeBlocks * scale));
   const from = cursor ? Math.max(cursor + 1, latest - span + 1) : latest - span + 1;
   if (from > latest) return { latest, scanned: 0, transfers: [] };

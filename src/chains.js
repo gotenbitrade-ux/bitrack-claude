@@ -34,7 +34,7 @@ export const EVM_CHAINS = {
   },
   base: {
     name: 'Base (Coinbase)',
-    rpc: ['https://mainnet.base.org', 'https://base-rpc.publicnode.com'],
+    rpc: ['https://mainnet.base.org', 'https://base.drpc.org', 'https://base-rpc.publicnode.com'],
     native: 'ETH', price: 'ETH',
     explorer: 'https://basescan.org',
     maxBlocks: 10, nativeBlocks: 1,
