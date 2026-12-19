@@ -36,21 +36,23 @@ export async function rpcBatch(urls, calls) {
   if (calls.length === 1) {
     try { return [await rpc(urls, calls[0][0], calls[0][1])]; } catch (e) { return [{ error: e.message }]; }
   }
-  let last;
+  const out = new Array(calls.length).fill(null);
   for (const u of urls) {
     try {
-      const body = calls.map(([method, params], i) => ({ jsonrpc: '2.0', id: i, method, params }));
+      const body = calls.map(([method, params], i) => ({ jsonrpc: '2.0', id: i + 1, method, params }));
       const j = await post(u, body);
       if (!Array.isArray(j)) throw new Error(j?.error?.message || 'RPC tidak mendukung batch');
-      const out = new Array(calls.length).fill(null).map(() => ({ error: 'tidak ada jawaban' }));
-      for (const r of j) out[r.id] = r.error ? { error: r.error.message || 'error' } : r.result;
-      return out;
-    } catch (e) { last = e; }
+      for (const r of j) {
+        const k = Number(r.id) - 1;
+        if (k >= 0 && k < calls.length && !r.error && r.result !== undefined) out[k] = r.result;
+      }
+      if (out.every(x => x !== null)) return out;
+    } catch {}
   }
-  // Fallback: panggil satu per satu
-  const out = [];
-  for (const [m, p] of calls) {
-    try { out.push(await rpc(urls, m, p)); } catch (e) { out.push({ error: e.message || String(last) }); }
+  // Cadangan: item yang belum terjawab dipanggil satu per satu
+  for (let i = 0; i < calls.length; i++) {
+    if (out[i] !== null) continue;
+    try { out[i] = await rpc(urls, calls[i][0], calls[i][1]); } catch (e) { out[i] = { error: e.message }; }
   }
   return out;
 }

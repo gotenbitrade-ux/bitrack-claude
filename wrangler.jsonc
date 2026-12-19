@@ -8,7 +8,7 @@
   // Pemindai berjalan tiap menit
   "triggers": { "crons": ["* * * * *"] },
   "d1_databases": [
-    { "binding": "DB", "database_name": "bitrack-db", "database_id": "REPLACE_WITH_D1_ID" }
+    { "binding": "DB", "database_name": "bitrack-db", "database_id": "a5ec114a-c27e-4060-a977-fc246e62f1f7" }
   ],
   "vars": {
     // "free" = 1 jaringan per menit bergiliran; "paid" = semua jaringan tiap menit (butuh Workers Paid)
