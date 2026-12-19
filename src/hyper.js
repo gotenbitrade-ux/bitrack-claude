@@ -22,9 +22,9 @@ export async function scanHyperCore(env, prices, minUsd, perRun = 4) {
     }
   });
 
-  // 2) pergerakan dana wallet Hyperliquid yang tersimpan
+  // 2) pergerakan dana wallet Hyperliquid tersimpan (non-⭐; wallet ⭐ dipantau watch.js)
   const rows = (await env.DB.prepare(
-    `SELECT address, cursor FROM wallets WHERE chain = 'hype' ORDER BY watch DESC, checked_at ASC LIMIT ?`
+    `SELECT address, cursor FROM wallets WHERE chain = 'hype' AND watch = 0 ORDER BY checked_at ASC LIMIT ?`
   ).bind(perRun).all()).results;
   const t0 = now();
   const res = await Promise.allSettled(rows.map(r => hlInfo({

@@ -9,17 +9,19 @@ import { pollTelegram, sendToAll, alertText } from './telegram.js';
 import { HTML } from './ui.js';
 import { perpTick, perpList } from './perp.js';
 import { walletDetail } from './wallet.js';
+import { watchTick, WATCH_CHAINS } from './watch.js';
 
 // ---------- Pemindaian ----------
 async function runTask(env, task, prices, settings, scale) {
+  // Wallet ⭐ di ETH/BNB/Hyperliquid dipantau terpisah oleh watch.js (tiap menit)
   const minUsd = Math.min(settings.whale_usd, settings.watch_usd);
   let r;
-  if (EVM_CHAINS[task]) r = await scanEvm(env, task, prices, minUsd, scale);
+  if (EVM_CHAINS[task]) r = await scanEvm(env, task, prices, settings.whale_usd, scale);
   else if (task === 'sol') {
     const found = await discoverSolana(env, prices, settings.whale_usd);
     r = await monitorSolana(env, prices, minUsd, Math.round(4 * scale));
     r.discovered = found;
-  } else if (task === 'hypercore') r = await scanHyperCore(env, prices, minUsd, Math.round(4 * scale));
+  } else if (task === 'hypercore') r = await scanHyperCore(env, prices, settings.whale_usd, Math.round(4 * scale));
   return r;
 }
 
@@ -30,7 +32,9 @@ async function processResults(env, chainKey, transfers, settings) {
     t.usd >= settings.whale_usd || ((watched.has(t.from) || watched.has(t.to)) && t.usd >= settings.watch_usd));
   const fresh = await saveTransfers(env, keep);
   // Telegram hanya untuk yang sesuai fokus: transfer spot ETH/BTC/BNB, stablecoin & exchange tidak dikirim
-  const alerts = fresh.filter(t => !isSpotNoise(t) &&
+  // Wallet ⭐ di jaringan yang dipantau watch.js sudah dikirim dari sana -> jangan dobel
+  const viaWatch = WATCH_CHAINS.includes(chainKey);
+  const alerts = fresh.filter(t => !isSpotNoise(t) && !(viaWatch && (watched.has(t.from) || watched.has(t.to))) &&
     (t.usd >= settings.alert_usd || ((watched.has(t.from) || watched.has(t.to)) && t.usd >= settings.watch_usd)));
   if (alerts.length) {
     alerts.sort((a, b) => b.usd - a.usd);
@@ -55,6 +59,11 @@ async function tick(env, only) {
     try { summary.perp = await perpTick(env, settings); await saveRun(env, 'perp', { ok: true, ...summary.perp }); }
     catch (e) { summary.perp = { ok: false, error: String(e.message || e).slice(0, 300) }; await saveRun(env, 'perp', summary.perp); }
     if (only === 'perp') return summary;
+  }
+  if (!only || only === 'watch') {
+    try { summary.watch = await watchTick(env, prices, settings); await saveRun(env, 'watch', { ok: true, ...summary.watch }); }
+    catch (e) { summary.watch = { ok: false, error: String(e.message || e).slice(0, 300) }; await saveRun(env, 'watch', summary.watch); }
+    if (only === 'watch') return summary;
   }
 
   let tasks;
@@ -112,7 +121,7 @@ async function api(req, env, url, ctx) {
       env.DB.prepare('SELECT COUNT(*) c FROM chats').first(),
     ]);
     const runs = {};
-    for (const t of [...TASKS, 'perp']) runs[t] = await getState(env, 'run:' + t);
+    for (const t of [...TASKS, 'perp', 'watch']) runs[t] = await getState(env, 'run:' + t);
     return json({
       chains: CHAIN_INFO, wallets: w.results, last24h: t24.results, runs,
       prices: (await getState(env, 'prices'))?.p || null,
@@ -206,7 +215,7 @@ async function api(req, env, url, ctx) {
     }
     if (p === '/api/run' && m === 'POST') {
       const only = q.get('task');
-      if (only && only !== 'perp' && !TASKS.includes(only)) return json({ error: 'Tugas tidak dikenal' }, 400);
+      if (only && only !== 'perp' && only !== 'watch' && !TASKS.includes(only)) return json({ error: 'Tugas tidak dikenal' }, 400);
       return json(await tick(env, only || undefined));
     }
   }

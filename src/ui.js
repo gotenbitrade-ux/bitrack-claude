@@ -130,7 +130,7 @@ ol{padding-left:18px;margin:6px 0}ol li{margin:4px 0}
         <h3>🐋 Ambang (USD)</h3>
         <div class="row"><label>Simpan wallet jika transfer ≥</label><input id="sWhale" type="number" min="1000" step="1000"></div>
         <div class="row"><label>Notifikasi Telegram jika ≥</label><input id="sAlert" type="number" min="1000" step="1000"></div>
-        <div class="row"><label>Wallet ⭐ notifikasi jika ≥</label><input id="sWatch" type="number" min="1000" step="1000"></div>
+        <div class="row"><label>Wallet ⭐: kirim setiap pergerakan ≥</label><input id="sWatch" type="number" min="100" step="100"></div>
         <div class="row"><label>Posisi perp dicatat jika ≥</label><input id="sPerp" type="number" min="10000" step="10000"></div>
         <div class="row"><label>Jeda jaringan</label><span id="sPause"></span></div>
         <button class="b p" id="sBtn">Simpan pengaturan</button>
@@ -176,7 +176,7 @@ async function loadStats(){
   const st=S.settings;if(!$('#sWhale').value){$('#sWhale').value=st.whale_usd;$('#sAlert').value=st.alert_usd;$('#sWatch').value=st.watch_usd;$('#sPerp').value=st.perp_usd}
   if(!$('#sPause').innerHTML)$('#sPause').innerHTML=Object.entries(S.chains).map(([k,v])=>'<label class="note"><input type="checkbox" value="'+k+'" '+(S.paused.includes(k)?'checked':'')+'> '+E(v.name)+'</label>').join(' ');
   $('#tgStat').innerHTML=!S.telegram.token?'<span class="bad">● Token bot belum diisi</span>':S.telegram.chats?'<span class="ok">● Terhubung ke '+S.telegram.chats+' chat</span>':'<span class="bad">● Token ada, tapi belum ada chat. Kirim /start ke bot.</span>';
-  $('#modeNote').textContent=S.mode==='paid'?'Mode PAID: semua jaringan dipindai tiap menit dengan jendela blok lebih lebar.':'Gratis: satu jaringan dipindai per menit secara bergiliran, jadi tiap jaringan dicek kira-kira setiap 5 menit. Tombol di bawah menjalankan pemindaian satu jaringan sekarang juga.';
+  $('#modeNote').textContent=S.mode==='paid'?'Mode PAID: semua jaringan dipindai tiap menit dengan jendela blok lebih lebar.':'Gratis: satu jaringan dipindai per menit secara bergiliran, jadi tiap jaringan dicek kira-kira setiap 5 menit. Wallet bertanda ⭐ dicek tiap menit dan setiap pergerakannya dikirim ke Telegram. Tombol di bawah menjalankan pemindaian satu jaringan sekarang juga.';
   if(!S.admin)$('#keyStat').innerHTML='<span class="bad">ADMIN_KEY belum diisi di Cloudflare (Settings → Variables and Secrets).</span>';
 }
 async function loadTx(){
