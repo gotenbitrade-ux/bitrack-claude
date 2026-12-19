@@ -156,7 +156,7 @@ async function loadStats(){
   const st=S.settings;if(!$('#sWhale').value){$('#sWhale').value=st.whale_usd;$('#sAlert').value=st.alert_usd;$('#sWatch').value=st.watch_usd}
   if(!$('#sPause').innerHTML)$('#sPause').innerHTML=Object.entries(S.chains).map(([k,v])=>'<label class="note"><input type="checkbox" value="'+k+'" '+(S.paused.includes(k)?'checked':'')+'> '+E(v.name)+'</label>').join(' ');
   $('#tgStat').innerHTML=!S.telegram.token?'<span class="bad">● Token bot belum diisi</span>':S.telegram.chats?'<span class="ok">● Terhubung ke '+S.telegram.chats+' chat</span>':'<span class="bad">● Token ada, tapi belum ada chat. Kirim /start ke bot.</span>';
-  $('#modeNote').textContent=S.mode==='paid'?'Mode PAID: semua jaringan dipindai tiap menit dengan jendela blok lebih lebar.':'Mode FREE: satu jaringan dipindai per menit secara bergiliran (batas paket gratis Cloudflare). Ganti variabel MODE=paid setelah upgrade ke Workers Paid untuk cakupan penuh.';
+  $('#modeNote').textContent=S.mode==='paid'?'Mode PAID: semua jaringan dipindai tiap menit dengan jendela blok lebih lebar.':'Gratis: satu jaringan dipindai per menit secara bergiliran, jadi tiap jaringan dicek kira-kira setiap 7 menit. Tombol di bawah menjalankan pemindaian satu jaringan sekarang juga.';
   if(!S.admin)$('#keyStat').innerHTML='<span class="bad">ADMIN_KEY belum diisi di Cloudflare (Settings → Variables and Secrets).</span>';
 }
 async function loadTx(){

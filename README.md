@@ -30,13 +30,15 @@ Semua sumber data publik dan gratis, **tanpa API key berbayar**.
 | Robinhood Chain | `rpc.mainnet.chain.robinhood.com` | Transfer ETH native |
 | Solana | RPC publik | Whale ditemukan dari pemegang USDC/USDT terbesar + wallet manual; transaksi SOL/USDC/USDT dipantau |
 
-## Mode free vs paid
+## 100% gratis
 
-Paket **Workers Free** membatasi 10 ms CPU dan 50 request keluar per eksekusi. Karena itu `MODE=free`
-memindai **satu jaringan per menit secara bergiliran** dengan jendela blok kecil, jadi sebagian transaksi bisa terlewat.
+Proyek ini sengaja dibuat agar berjalan di paket **Cloudflare Workers Free** dengan API publik gratis saja.
+Paket gratis membatasi 10 ms CPU dan 50 request keluar per eksekusi, jadi pemindai bekerja **bergiliran:
+satu jaringan per menit** (urutan: Ethereum → BNB → Base → HyperEVM → Robinhood → Solana → HyperCore),
+sehingga tiap jaringan dicek kira-kira setiap 7 menit dengan sampel blok terbaru.
+Artinya ini menangkap *contoh* transaksi whale, bukan setiap transaksi.
 
-Untuk cakupan penuh, upgrade ke **Workers Paid ($5/bulan)** lalu ubah variabel `MODE` menjadi `paid`
-(semua jaringan tiap menit, jendela blok × `SCAN_SCALE`).
+(Variabel `MODE=paid` tetap tersedia di kode kalau suatu saat ingin memindai semua jaringan tiap menit.)
 
 ## Setup
 
