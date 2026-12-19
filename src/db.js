@@ -1,4 +1,5 @@
 // Helper database D1
+import { MAJOR_ASSETS, baseAsset, isExchange } from './chains.js';
 export const now = () => Math.floor(Date.now() / 1000);
 
 export async function getState(env, key, fallback = null) {
@@ -50,10 +51,19 @@ export async function saveTransfers(env, list) {
        total_usd = total_usd + excluded.total_usd,
        tx_count = tx_count + 1`
   );
+  // Wallet yang sudah tersimpan (manual / ⭐) tetap diperbarui statistiknya
+  const bump = env.DB.prepare(
+    `UPDATE wallets SET last_seen = MAX(last_seen, ?), max_usd = MAX(max_usd, ?), total_usd = total_usd + ?,
+       tx_count = tx_count + 1 WHERE chain = ? AND address = ?`
+  );
   for (const t of fresh) {
+    // Wallet baru TIDAK disimpan untuk: transfer koin besar (ETH/BNB/BTC & versi wrapped)
+    // dan transfer dari exchange ke exchange. Alamat exchange sendiri tidak pernah disimpan.
+    const skipNew = MAJOR_ASSETS.has(baseAsset(t.asset)) || (isExchange(t.from) && isExchange(t.to));
     for (const a of [t.from, t.to]) {
       if (!a || /^0x0+$/.test(a)) continue;
-      stmts.push(upsert.bind(t.chain, a, t.kind === 'trade' ? 'trader' : 'auto', t.ts, t.ts, t.usd, t.usd));
+      if (skipNew || isExchange(a)) stmts.push(bump.bind(t.ts, t.usd, t.usd, t.chain, a));
+      else stmts.push(upsert.bind(t.chain, a, t.kind === 'trade' ? 'trader' : 'auto', t.ts, t.ts, t.usd, t.usd));
     }
   }
   if (stmts.length) await env.DB.batch(stmts);

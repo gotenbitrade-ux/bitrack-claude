@@ -66,3 +66,40 @@ export const ZERO = '0x0000000000000000000000000000000000000000';
 
 // Urutan rotasi tugas cron (mode free: 1 tugas per menit)
 export const TASKS = ['eth', 'bnb', 'hype', 'sol', 'hypercore'];
+
+// Koin besar: transfernya tidak membuat wallet baru disimpan (fokus ke whale yang membeli koin lebih kecil)
+export const MAJOR_ASSETS = new Set(['ETH', 'WETH', 'BNB', 'WBNB', 'BTC', 'WBTC']);
+export const baseAsset = a => String(a || '').split(/[- ]/)[0].toUpperCase();
+
+// Alamat hot wallet exchange terpusat (daftar bawaan, huruf kecil). Tidak pernah disimpan sebagai whale.
+export const EXCHANGES = new Set([
+  // Binance
+  '0x28c6c06298d514db089934071355e5743bf21d60', '0x21a31ee1afc51d94c2efccaa2092ad1028285549',
+  '0xdfd5293d8e347dfe59e90efd55b2956a1343963d', '0x56eddb7aa87536c09ccc2793473599fd21a8b17f',
+  '0x9696f59e4d72e237be84ffd425dcad154bf96976', '0xf977814e90da44bfa03b6295a0616a897441acec',
+  '0xbe0eb53f46cd790cd13851d5eff43d12404d33e8', '0x5a52e96bacdabb82fd05763e25335261b270efcb',
+  '0x3f5ce5fbfe3e9af3971dd833d26ba9b5c936f0be', '0xd551234ae421e3bcba99a0da6d736074f22192ff',
+  '0x564286362092d8e7936f0549571a803b203aaced', '0x0681d8db095565fe8a346fa0277bffde9c0edbbf',
+  '0xfe9e8709d3215310075d67e3ed32a380ccf451c8', '0x4e9ce36e442e55ecd9025b9a6e0d88485d628a67',
+  '0x8894e0a0c962cb723c1976a4421c95949be2d4e3', '0xe2fc31f816a9b94326492132018c3aecc4a93ae1',
+  // Coinbase
+  '0x71660c4005ba85c37ccec55d0c4493e66fe775d3', '0x503828976d22510aad0201ac7ec88293211d23da',
+  '0xddfabcdc4d8ffc6d5beaf154f18b778f892a0740', '0x3cd751e6b0078be393132286c442345e5dc49699',
+  '0xb5d85cbf7cb3ee0d56b3bb207d5fc4b82f43f511', '0xeb2629a2734e272bcc07bda959863f316f4bd4cf',
+  '0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43', '0x77696bb39917c91a0c3908d577d5e322095425ca',
+  // OKX
+  '0x6cc5f688a315f3dc28a7781717a9a798a59fda7b', '0x236f9f97e0e62388479bf9e5ba4889e46b0273c3',
+  '0xa7efae728d2936e78bda97dc267687568dd593f3',
+  // Kraken, Bybit, Bitfinex, Gemini, KuCoin, Gate, HTX, Crypto.com, Bitget, MEXC
+  '0x2910543af39aba0cd09dbb2d50200b3e800a63d2', '0x267be1c1d684f78cb4f6a176c4911b741e4ffdc0',
+  '0xf89d7b9c864f589bbf53a82105107622b35eaa40',
+  '0x77134cbc06cb00b66f4c7e623d5fdbf6777635ec', '0x742d35cc6634c0532925a3b844bc454e4438f44e',
+  '0xd24400ae8bfebb18ca49be86258a3c749cf46853',
+  '0x2b5634c42055806a59e9107ed44d43c426e58258', '0xd6216fc19db775df9774a6e33526131da7d19a2c',
+  '0x0d0707963952f2fba59dd06f2b425ace40b492fe',
+  '0xab5c66752a9e8167967685f1450532fb96d5d24f', '0x46705dfff24256421a05d056c29e81bdc09723b8',
+  '0x6262998ced04146fa42253a5c0af90ca02dfd2a3', '0x46340b20830761efd32832a74d7169b29feb9758',
+  '0x5bdf85216ec1e38d6458c870992a69e38e03f7ef',
+  '0x75e89d5979e4f6fba9f97c104c2f0afb3f1dcb88',
+]);
+export const isExchange = a => !!a && EXCHANGES.has(String(a).toLowerCase());

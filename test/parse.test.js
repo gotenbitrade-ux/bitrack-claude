@@ -85,6 +85,8 @@ r = await (await post('/api/run?task=hypercore')).json();
 console.log('hypercore', r.hypercore);
 assert.equal(r.hypercore.ok, true);
 
+// trader dari trade BTC-PERP tidak disimpan (koin besar) -> tambahkan wallet HL manual
+await post('/api/wallets', { chain: 'hype', address: '0x' + '1'.repeat(40) });
 r = await (await post('/api/run?task=hypercore')).json();
 console.log('hypercore#2', r.hypercore);
 assert.ok(r.hypercore.saved >= 1, 'withdraw $750K dari wallet tersimpan');
@@ -113,7 +115,9 @@ assert.equal(pp.length, 2, 'posisi ditutup masuk riwayat');
 
 const wl = await (await worker.fetch(new Request('https://x/api/wallets'), env)).json();
 console.log('wallets', wl.length, wl.map(w => w.chain + ':' + w.address.slice(0, 8)));
-assert.ok(wl.length >= 4);
+assert.ok(!wl.some(w => w.address === '0x' + 'e'.repeat(40) || w.address === '0x' + 'f'.repeat(40)), 'transfer ETH native tidak menyimpan wallet');
+assert.ok(wl.some(w => w.address === '0x' + 'a'.repeat(40)), 'transfer USDT tetap menyimpan wallet');
+assert.ok(!wl.some(w => w.address === '0x' + '2'.repeat(40)), 'trader BTC-PERP tidak disimpan');
 const st = await (await worker.fetch(new Request('https://x/api/stats'), env)).json();
 assert.equal(st.telegram.chats, 1);
 const html = await (await worker.fetch(new Request('https://x/'), env)).text();
