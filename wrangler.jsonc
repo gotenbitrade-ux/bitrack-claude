@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bitrack",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  // Pemindai berjalan tiap menit
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "bitrack-db", "database_id": "REPLACE_WITH_D1_ID" }
+  ],
+  "vars": {
+    // "free" = 1 jaringan per menit bergiliran; "paid" = semua jaringan tiap menit (butuh Workers Paid)
+    "MODE": "free",
+    "SCAN_SCALE": "5"
+  }
+  // Secret (isi lewat dashboard Cloudflare atau `wrangler secret put`):
+  //   TELEGRAM_BOT_TOKEN  — token dari @BotFather
+  //   ADMIN_KEY           — kata sandi bebas untuk aksi admin di website
+}
