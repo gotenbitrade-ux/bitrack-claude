@@ -112,14 +112,14 @@ def score(trend15_bull, trend15_bear, trend1h_bull, trend1h_bear, rsi, vol_ratio
     return 0
 
 
-def rule_8r(p_chg, oi_chg, f, sharp):
+def rule_8r(p_chg, oi_chg, f, sharp, f_base=0.0):
     if p_chg is None or oi_chg is None or f is None:
         return None
     if sharp:
         pd = 1 if p_chg > 0.5 else -1 if p_chg < -0.5 else 0
         od = 1 if oi_chg > 1.0 else -1 if oi_chg < -1.0 else 0
-        ex = f - 0.0001                      # funding above/below the 0.01% baseline
-        fd = 1 if ex > 0.00005 else -1 if ex < -0.00005 else 0
+        ex = f - f_base                      # funding vs its own trailing 30-day median
+        fd = 1 if ex > 0.00002 else -1 if ex < -0.00002 else 0
     else:
         pd = int(np.sign(p_chg)); od = int(np.sign(oi_chg)); fd = int(np.sign(f))
     m = {(1, 1, 1): 1, (1, 1, -1): 2, (1, -1, 1): 3, (1, -1, -1): 4,
@@ -175,7 +175,9 @@ def run(c, oi, fr, variant, start_i, end_i):
             o24 = asof(oi_t, oi_v, t_close - 86_400_000)
             oi24 = (o_now - o24) / o24 * 100 if o_now and o24 else None
             f = asof(fr_t, fr_v, t_close)
-            rule = rule_8r(p24, oi24, f, sharp=variant != "B")
+            k = np.searchsorted(fr_t, t_close, side="right")
+            f_base = float(np.median(fr_v[max(0, k - 90):k])) if k else 0.0
+            rule = rule_8r(p24, oi24, f, sharp=variant != "B", f_base=f_base)
             allowed = (rule in LONG_RULES) if sig == 1 else (rule in SHORT_RULES)
             if not allowed:
                 blocked += 1
@@ -202,23 +204,30 @@ def stats(trades, curve, equity, blocked):
     dd = ((curve - peak) / peak).min() * 100
     wins, losses = t[t > 0], t[t <= 0]
     pf = wins.sum() / -losses.sum() if len(losses) and losses.sum() < 0 else float("inf")
-    return {
+    return {k: (float(v) if isinstance(v, np.floating) else v) for k, v in {
         "trades": len(t), "winrate": round(100 * len(wins) / len(t), 1) if len(t) else 0,
         "return_pct": round((equity - 1) * 100, 2), "profit_factor": round(pf, 2),
         "max_dd_pct": round(dd, 2), "avg_trade_pct": round(t.mean() * 100, 3) if len(t) else 0,
         "blocked": blocked,
-    }
+    }.items()}
 
 
 def buy_hold(c, s, e):
     return round((c[e - 1, 4] / c[max(s, 300), 4] - 1) * 100, 2)
 
 
+def span(c, s, e):
+    import datetime as dt
+    f = lambda x: dt.datetime.fromtimestamp(x / 1000, dt.timezone.utc).strftime('%d %b')
+    return f(c[max(s, 300), 0]) + ' - ' + f(c[e - 1, 0])
+
+
 if __name__ == "__main__":
     c, oi, fr = load(sys.argv[1] if len(sys.argv) > 1 else "data")
-    n = len(c); split = int(n * 0.6)
+    first = np.searchsorted(c[:, 0], max(oi[0, 0], fr[0, 0]) + 86_400_000)
+    n = len(c); split = first + int((n - first) * 0.6)
     print(f"candles={n} ({n/96:.0f} days), oi={len(oi)}, funding={len(fr)}")
-    for name, (s, e) in {"ALL": (0, n), "TRAIN 60%": (0, split), "TEST 40%": (split - 300, n)}.items():
-        print(f"\n== {name} | buy&hold {buy_hold(c, s, e)}%")
-        for var in "ABCD":
+    for name, (s, e) in {"ALL (OI tersedia)": (first, n), "TRAIN 60%": (first, split), "TEST 40%": (split, n), "A saja, 120 hari": (0, n)}.items():
+        print(f"\n== {name} [{span(c, s, e)}] | buy&hold {buy_hold(c, s, e)}%")
+        for var in ("A" if name.startswith("A saja") else "ABCD"):
             print(var, run(c, oi, fr, var, s, e))
