@@ -49,7 +49,7 @@ button[aria-pressed=true]{background:linear-gradient(#ffc02e,#f79400);border-col
 button:active{transform:translateY(1px);filter:brightness(1.15)}
 </style>
 <footer><canvas id="mini" role="img" aria-label="Garis harga"></canvas>
-<p id="note">Data BTC/USDT perpetual. Menjelaskan yang sedang terjadi, bukan prediksi atau saran finansial.</p>
+<p id="note"><span id="clock"></span>Data BTC/USDT perpetual. Menjelaskan yang sedang terjadi, bukan prediksi atau saran finansial.</p>
 <div id="tabs"><button id="t-price">Harga</button><button id="t-event">Kejadian</button><button id="t-ind">Indikator</button></div>
 <div id="panes"><div id="p-price" class="four"><button id="m-up">Naik</button><button id="m-down">Turun</button><button id="m-flat">Diam</button><button id="m-auto">Auto</button></div>
 <div id="p-event"><button id="sliq" class="g">Short terlikuidasi</button><button id="lliq" class="r">Long terlikuidasi</button><button id="bull" class="g">Naik tajam</button><button id="bear" class="r">Turun tajam</button><button id="wing" class="b">Whale beli</button></div>
@@ -400,30 +400,69 @@ function mounted(o){
 let W=0,Ht=0,D=1,S=.17;
 const hex=(a,b,t)=>{const f=c=>[1,3,5].map(n=>parseInt(c.slice(n,n+2),16)),x=f(a),y=f(b);return'rgb('+x.map((q,n)=>Math.round(mix(q,y[n],t)))+')'};
 // strip gambar yang berulang tanpa sambungan
-function strip(k,par,top,h){const q=IMG[k];if(!q.naturalWidth)return;const w=h*q.naturalWidth/q.naturalHeight;let x=-(((camX*S*par)%w+w)%w);for(;x<W;x+=w-.5)g.drawImage(q,x,top,w,h)}
+function strip(k,par,top,h){const q=pic(k);if(!q.naturalWidth)return;const w=h*q.naturalWidth/q.naturalHeight;let x=-(((camX*S*par)%w+w)%w);for(;x<W;x+=w-.5)g.drawImage(q,x,top,w,h)}
 function haze(y0,y1,c){const f=g.createLinearGradient(0,y0,0,y1);f.addColorStop(0,c+'00');f.addColorStop(1,c+'b0');g.fillStyle=f;g.fillRect(0,y0,W,y1-y0)}
+/* ============ WAKTU WIB ============ */
+const JAM=TEST?parseFloat(new URLSearchParams(location.search).get('jam')):NaN;   // ?tes=1&jam=18 untuk mencoba
+const wib=()=>isFinite(JAM)?((JAM%24)+24)%24:(Date.now()/36e5+7)%24;
+// jam: langit atas, tengah, bawah | warna cahaya di pemandangan | bintang 0..1
+const SKY=[[0,'#030818','#0a1736','#1b2f5c','#3c4f8c',1],[4.4,'#030818','#0a1736','#1b2f5c','#3c4f8c',1],[5.2,'#18275a','#63498a','#dd8468','#6d6da6',.45],[5.9,'#3a74bd','#eaa07c','#ffd79c','#dcb6a4',0],[7.3,'#1c69c8','#58aef0','#c8e7fb','#fff0dc',0],[9,'#0f56b8','#3f9cec','#b4def9','#ffffff',0],[15,'#0f56b8','#3f9cec','#b4def9','#ffffff',0],[16.6,'#2a62b4','#7cb0e0','#ffe2b4','#ffe9c8',0],[17.6,'#39488f','#e47c58','#ffbe6e','#eea47c',0],[18.3,'#181f52','#733f7e','#dc6c5c','#77639c',.3],[19.2,'#050b20','#0d1a3e','#22376a','#42548f',1],[24,'#030818','#0a1736','#1b2f5c','#3c4f8c',1]];
+const rgbHex=c=>'#'+c.match(/\d+/g).slice(0,3).map(q=>(+q).toString(16).padStart(2,'0')).join('');
+const mixHex=(a,b,t)=>rgbHex(hex(a,b,t));
+let sky={h:12,c:SKY[5].slice(1),night:0};
+function setSky(){const h=wib();let k=1;while(k<SKY.length-1&&h>SKY[k][0])k++;const A=SKY[k-1],B=SKY[k],t=clamp((h-A[0])/(B[0]-A[0]),0,1);
+  sky={h,c:[1,2,3,4].map(q=>mixHex(A[q],B[q],t)).concat(mix(A[5],B[5],t))};sky.night=sky.c[4]}
+// salinan gambar yang diwarnai cahaya saat itu, dibuat ulang hanya kalau warnanya berubah
+const TI={};let tintKey='';
+const pic=k=>TI[k]||IMG[k];
+function retint(){
+  const ready=['gunung','hutan1','hutan2','awan','batu','rumput'].filter(k=>IMG[k].naturalWidth),key=sky.c[3]+ready.length;if(key===tintKey)return;tintKey=key;
+  for(const k of ready){const q=IMG[k],c=TI[k]||(TI[k]=document.createElement('canvas'));c.width=c.naturalWidth=q.naturalWidth;c.height=c.naturalHeight=q.naturalHeight;
+    const x=c.getContext('2d');x.drawImage(q,0,0);if(sky.c[3]==='#ffffff')continue;
+    x.globalCompositeOperation='multiply';x.fillStyle=mixHex(sky.c[3],'#ffffff',{batu:.34,awan:.1,rumput:.25}[k]||0);x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='destination-in';x.drawImage(q,0,0)}
+}
+function moon(x,y,r){ // fase bulan sesuai tanggal
+  const f=((Date.now()/864e5-10962.76)/29.530588)%1, L=Math.cos(f*2*Math.PI), right=f<.5;
+  g.globalCompositeOperation='lighter';const q=g.createRadialGradient(x,y,r*.6,x,y,r*6);q.addColorStop(0,'rgba(190,212,255,'+(.42*sky.night).toFixed(3)+')');q.addColorStop(1,'rgba(150,185,255,0)');g.fillStyle=q;g.fillRect(x-r*6,y-r*6,r*12,r*12);g.globalCompositeOperation='source-over';
+  g.fillStyle='#2a3a66';g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  g.save();if(!right){g.translate(x,0);g.scale(-1,1);g.translate(-x,0)}
+  const c=g.createRadialGradient(x+r*.3,y-r*.3,0,x,y,r*1.1);c.addColorStop(0,'#ffffff');c.addColorStop(1,'#d3dcf2');g.fillStyle=c;
+  g.beginPath();g.arc(x,y,r,-Math.PI/2,Math.PI/2);g.ellipse(x,y,Math.abs(L)*r,r,0,Math.PI/2,-Math.PI/2,L>0);g.fill();g.clip();
+  g.fillStyle='#b4c0dc80';for(const [a,b,e] of[[.3,-.2,.2],[-.25,.3,.26],[.35,.42,.13],[-.4,-.35,.14]]){g.beginPath();g.arc(x+a*r,y+b*r,e*r,0,7);g.fill()}g.restore();
+}
+let skyT=-9;
 function scenery(){
-  const m=mood, dy=clamp(-camY*S*.02,-30,30);
-  const s=g.createLinearGradient(0,0,0,Ht*.75);s.addColorStop(0,hex('#0b2c66','#0f56b8',m));s.addColorStop(.6,hex('#2c69ae','#3f9cec',m));s.addColorStop(1,hex('#7fa9cf','#b4def9',m));
+  if(Math.abs(T-skyT)>5||T<skyT){skyT=T;setSky()}retint();
+  const m=mood, dy=clamp(-camY*S*.02,-30,30), C=sky.c, N=sky.night, gloom=(1-m)*(.42-.2*N);
+  const s=g.createLinearGradient(0,0,0,Ht*.75);s.addColorStop(0,hex(C[0],'#0a1c48',gloom));s.addColorStop(.6,hex(C[1],'#22406f',gloom));s.addColorStop(1,hex(C[2],'#56749c',gloom));
   g.fillStyle=s;g.fillRect(0,0,W,Ht);
-  const sx=W*.81,sy=Ht*.23,sr=clamp(Math.min(W,Ht)*.06,20,44);
-  g.globalCompositeOperation='lighter';g.globalAlpha=.45+.55*m;
-  const q=g.createRadialGradient(sx,sy,sr*.5,sx,sy,sr*7);q.addColorStop(0,'#fff2c0b0');q.addColorStop(.22,'#ffd98a4a');q.addColorStop(1,'#ffc86000');g.fillStyle=q;g.fillRect(0,0,W,Ht);
-  g.globalCompositeOperation='source-over';g.globalAlpha=1;
-  const c=g.createRadialGradient(sx+sr*.25,sy-sr*.25,0,sx,sy,sr);c.addColorStop(0,'#ffffff');c.addColorStop(.75,'#fff7d8');c.addColorStop(1,'#ffe9a8');g.fillStyle=c;g.beginPath();g.arc(sx,sy,sr,0,7);g.fill();
+  // bintang
+  if(N>.03){for(let k=0;k<110;k++){const x=((rnd(k*3+1)*W*1.1-camX*S*.012)%W+W)%W,y=rnd(k*7+2)*Ht*.62,a=N*(1-y/(Ht*.7))*(.45+.55*rnd(k))*(calm?1:.65+.35*Math.sin(T*(1+rnd(k*5)*2.4)+k))*(.55+.45*m);g.fillStyle='rgba(235,242,255,'+Math.max(0,a).toFixed(3)+')';const r=.7+rnd(k*11)*1.25;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+    if(!calm){const q=(T%23)/.9;if(q<1){const x=W*(.75-q*.45),y=Ht*(.16+q*.13),l=g.createLinearGradient(x,y,x+70,y-22);l.addColorStop(0,'rgba(255,255,255,'+(.9*N*Math.sin(q*Math.PI)).toFixed(3)+')');l.addColorStop(1,'rgba(255,255,255,0)');g.strokeStyle=l;g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+70,y-22);g.stroke()}}}
+  const sr=clamp(Math.min(W,Ht)*.06,20,44), arc=t=>[W*(.1+.8*t),Ht*(.55-Math.sin(Math.PI*t)*.32)];
+  // matahari 05.35 - 18.05, bulan 18.10 - 05.20
+  const st=(sky.h-5.58)/12.5, mt=((sky.h-18.17+24)%24)/11.17;
+  if(mt<1&&N>.1){const [x,y]=arc(mt);g.globalAlpha=Math.min(1,N*1.4);moon(x,y,sr*.95);g.globalAlpha=1}
+  if(st>-.03&&st<1.03){const [sx,sy]=arc(clamp(st,-.03,1.03)),low=clamp(1-Math.sin(Math.PI*clamp(st,0,1))*1.9,0,1);
+    g.globalCompositeOperation='lighter';g.globalAlpha=.5+.5*m;
+    const q=g.createRadialGradient(sx,sy,sr*.5,sx,sy,sr*(7+4*low));q.addColorStop(0,low>.5?'#ffb060b0':'#fff2c0b0');q.addColorStop(.22,low>.5?'#ff8a4a50':'#ffd98a4a');q.addColorStop(1,'#ff9a5000');g.fillStyle=q;g.fillRect(0,0,W,Ht);
+    g.globalCompositeOperation='source-over';g.globalAlpha=1;
+    const c=g.createRadialGradient(sx+sr*.25,sy-sr*.25,0,sx,sy,sr);c.addColorStop(0,'#ffffff');c.addColorStop(.7,hex('#fff7d8','#ffdf9a',low));c.addColorStop(1,hex('#ffe9a8','#ff9a50',low));g.fillStyle=c;g.beginPath();g.arc(sx,sy,sr,0,7);g.fill()}
   strip('gunung',.05,Ht*.38+dy,Ht*.42);
-  if(IMG.awan.naturalWidth){const cw=IMG.awan.naturalWidth/3,ch=IMG.awan.naturalHeight,span=W+520;
+  const aw=pic('awan');if(aw.naturalWidth){const cw=aw.naturalWidth/3,ch=aw.naturalHeight,span=W+520;
     for(let k=0;k<5;k++){const z=clamp(W/620,.5,1)*(.55+rnd(k*3+1)*.6),x=((k*span/5+rnd(k*13)*60+(calm?0:T*6*z)-camX*S*.07*z)%span+span)%span-400;
-      g.globalAlpha=.96;g.drawImage(IMG.awan,(k%3)*cw,0,cw,ch,x,Ht*(.03+((k*37)%60)/60*.2)+dy,cw*z,ch*z)}g.globalAlpha=1}
-  strip('hutan1',.13,Ht*.60+dy,Ht*.26);haze(Ht*.62,Ht*.86,'#8cc4ee');
+      g.globalAlpha=.96-.36*N;g.drawImage(aw,(k%3)*cw,0,cw,ch,x,Ht*(.03+((k*37)%60)/60*.2)+dy,cw*z,ch*z)}g.globalAlpha=1}
+  strip('hutan1',.13,Ht*.60+dy,Ht*.26);haze(Ht*.62,Ht*.86,mixHex(C[2],C[1],.45));
   strip('hutan2',.3,Ht*.54+dy,Ht*.52);
-  g.fillStyle='rgba(6,16,48,'+(.34*(1-m)).toFixed(3)+')';g.fillRect(0,0,W,Ht);
+  if(N>.4&&!calm)for(let k=0;k<16;k++){const x=((rnd(k*9)*W*1.3-camX*S*.3+Math.sin(T*.5+k*2)*26)%(W*1.1)+W*1.1)%(W*1.1),y=Ht*(.7+rnd(k*4)*.22)+Math.cos(T*.7+k)*12,a=N*Math.max(0,Math.sin(T*1.3+k*1.9))*.85;if(a<.03)continue;
+    const q=g.createRadialGradient(x,y,0,x,y,9);q.addColorStop(0,'rgba(240,255,150,'+a.toFixed(3)+')');q.addColorStop(.25,'rgba(200,240,90,'+(a*.45).toFixed(3)+')');q.addColorStop(1,'rgba(180,230,60,0)');g.fillStyle=q;g.fillRect(x-9,y-9,18,18)} // kunang-kunang
+  g.fillStyle='rgba(6,16,48,'+((.34-.18*N)*(1-m)).toFixed(3)+')';g.fillRect(0,0,W,Ht);
 }
 /* tangga batu 3D: muka depan bertekstur, permukaan atas, sisi kanan, dan lampu tepi */
 const DX=34, DY=30;
 const id2=n=>n+base;
 function stairs(){
-  const n0=Math.max(0,Math.floor((camX-W*.64/S)/TREAD)-base-2), bottom=camY+Ht/S, tex=IMG.batu, tw=tex.naturalWidth/4, th=tex.naturalHeight/8;
+  const n0=Math.max(0,Math.floor((camX-W*.64/S)/TREAD)-base-2), bottom=camY+Ht/S, tex=pic('batu'), tw=tex.naturalWidth/4, th=tex.naturalHeight/8;
   const Y=n=>{const b=B[n], pop=1-(1-clamp((T-b[0])/b[1],0,1))**3;return gy(n)+(1-pop)*420};
   // permukaan atas dan sisi kanan dahulu (di belakang muka depan)
   for(let n=n0;n<H.length;n++){const X=(n+base)*TREAD,y=Y(n);if(X>camX+W/S)break;
@@ -431,7 +470,7 @@ function stairs(){
     const R=n===H.length-1?bottom:Y(n+1);
     if(R>y){const u=g.createLinearGradient(X+TREAD,0,X+TREAD+DX,0);u.addColorStop(0,'#3a3a48');u.addColorStop(1,'#565563');g.fillStyle=u;g.beginPath();g.moveTo(X+TREAD-2,y);g.lineTo(X+TREAD+DX,y-DY);g.lineTo(X+TREAD+DX,R);g.lineTo(X+TREAD-2,R+DY);g.fill();
       g.strokeStyle='#23232e';g.lineWidth=5;for(let r=1;y+r*RISE<R&&r<14;r++){g.beginPath();g.moveTo(X+TREAD,y+r*RISE);g.lineTo(X+TREAD+DX,y+r*RISE-DY);g.stroke()}}
-    const id=n+base;if(rnd(id*17)>.5&&n<i-1&&IMG.rumput.naturalWidth)g.drawImage(IMG.rumput,(id%3)*150,0,150,80,X+(H[n+1]<H[n]?TREAD-150:20),y-DY-92,210,112);
+    const id=n+base;if(rnd(id*17)>.5&&n<i-1&&IMG.rumput.naturalWidth)g.drawImage(pic('rumput'),(id%3)*150,0,150,80,X+(H[n+1]<H[n]?TREAD-150:20),y-DY-92,210,112);
   }
   for(let n=n0;n<H.length;n++){const X=(n+base)*TREAD,y=Y(n),id=n+base;if(X>camX+W/S)break;
     const v=Math.floor(rnd(id*5+2)*4), r0=Math.floor(rnd(id*9+4)*8);
@@ -482,7 +521,9 @@ function frame(dt){
     if(q.s){g.globalAlpha=Math.min(1,a*2);for(let k=0;k<6;k++){const t=k*1.05+q.t*9,R=q.r*(.75+.4*rnd(k+q.r));g.lineTo(q.x+Math.cos(t)*R,q.y+Math.sin(t)*R)}g.closePath();g.fill();g.strokeStyle='#2b2a35';g.lineWidth=5;g.stroke();continue}
    
     if(q.star)for(let k=0;k<8;k++){const r=k%2?q.r*.3:q.r*(.6+a),t=k*Math.PI/4;g.lineTo(q.x+Math.cos(t)*r,q.y+Math.sin(t)*r)}else{const R=q.r*(1.9-a),f=g.createRadialGradient(q.x,q.y,0,q.x,q.y,R);f.addColorStop(0,q.c+'d0');f.addColorStop(.5,q.c+'70');f.addColorStop(1,q.c+'00');g.fillStyle=f;g.arc(q.x,q.y,R,0,7)}g.fill()}g.globalAlpha=1;
-  g.setTransform(D,0,0,D,0,0);wind();rain();
+  g.setTransform(D,0,0,D,0,0);
+  const amb=mixHex(sky.c[3],'#ffffff',.7);if(amb!=='#ffffff'){g.globalCompositeOperation='multiply';g.fillStyle=amb;g.fillRect(0,0,W,Ht);g.globalCompositeOperation='source-over'}
+  wind();rain();
   const f=g.createLinearGradient(0,Ht*.72,0,Ht);f.addColorStop(0,'#07122900');f.addColorStop(1,'#071229cc');g.fillStyle=f;g.fillRect(0,Ht*.72,W,Ht*.28);
 }
 
@@ -491,7 +532,7 @@ let uiT=0,hT=0;
 function panel(dt){
   if(!TEST&&!L.ready)return;
   hT+=dt;if(hT>(TEST?.35:60)){hT=0;hist.push(price);if(hist.length>160)hist.shift()}
-  uiT+=dt;if(uiT<.12)return;uiT=0;hud();
+  uiT+=dt;if(uiT<.12)return;uiT=0;hud();{const h=wib(),t='Pemandangan mengikuti waktu WIB ('+String(h|0).padStart(2,'0')+'.'+String((h%1)*60|0).padStart(2,'0')+'). ';if($('clock').textContent!==t)$('clock').textContent=t}
   $('price').textContent='$'+Math.round(price).toLocaleString('en-US');
   const c=(price/open-1)*100;$('chg').textContent=(c>=0?'+':'')+c.toFixed(2)+'%';$('chg').className=c>=0?'up':'down';
   const w=mc.clientWidth,h=mc.clientHeight;mc.width=w*D;mc.height=h*D;mg.setTransform(D,0,0,D,0,0);
