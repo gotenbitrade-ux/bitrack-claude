@@ -623,7 +623,7 @@ async function getInit(src){ // kebiasaan harus dari bursa yang sama dengan alir
   if(src==='Binance'){const B='https://fapi.binance.com',q='symbol=BTCUSDT',J=async u=>{const z=await fetch(B+u);if(!z.ok)throw 0;return z.json()};
     const [k,oh,on,f,d]=await Promise.all([J('/fapi/v1/klines?'+q+'&interval=1m&limit=480'),J('/futures/data/openInterestHist?'+q+'&period=15m&limit=480').catch(()=>null),J('/fapi/v1/openInterest?'+q),J('/fapi/v1/premiumIndex?'+q),J('/fapi/v1/ticker/24hr?'+q)]);
     return okd({k:k.map(x=>[+x[0],+x[1],+x[2],+x[3],+x[4],+x[7],+x[10]]),oi:oh?oh.map(x=>+x.sumOpenInterest):[],oiNow:+on.openInterest,fr:+f.lastFundingRate,open24:+d.openPrice})}
-  const z=await fetch('/api/init?src='+(src||'bybit').toLowerCase());if(!z.ok)throw 0;return okd(await z.json())}
+  const z=await fetch('/api/init?src='+(src||'bybit').toLowerCase(),{cache:'no-store'});if(!z.ok)throw 0;return okd(await z.json())}
 function learn(d){ // kebiasaan BTC beberapa jam terakhir
   const k=d.k.slice(0,-1);L.vols=k.map(q=>q[5]);const ds=k.filter(q=>q[6]!=null).map(q=>Math.abs(2*q[6]-q[5]));L.dels=ds.length>50?ds:k.map(q=>q[5]*.16*(.2+1.6*rnd(q[0]/6e4)));
   const dif=[];for(let n=1;n<k.length;n++)dif.push(k[n][4]-k[n-1][4]);L.sig=Math.sqrt(dif.reduce((a,b)=>a+b*b,0)/dif.length);
@@ -650,7 +650,7 @@ async function newSrc(n){ // pindah bursa: ukur ulang kebiasaannya
 let polling=false,pollT=0,pseq=0;
 async function poll(){
   if(document.hidden||polling||(L.wsAt&&Date.now()-L.wsAt<9000)||Date.now()-L.t0<5000)return;polling=true;
-  try{const z=await fetch('/api/poll');if(z.ok){const d=await z.json();if(d.t&&d.t.length&&!(L.wsAt&&Date.now()-L.wsAt<9000)){newSrc('Bybit');
+  try{const z=await fetch('/api/poll',{cache:'no-store'});if(z.ok){const d=await z.json();if(d.t&&d.t.length&&!(L.wsAt&&Date.now()-L.wsAt<9000)){newSrc('Bybit');
     const p0=pseq;for(const q of d.t)if(q[3]>p0){if(p0&&q[0]>Date.now()-20000)trade(q[1],q[2]*q[1],!!q[4]);pseq=Math.max(pseq,q[3])}
     L.last=Date.now()}}}catch(e){}polling=false}
 // ---- sambungan bursa: Binance, lalu Bybit, lalu OKX ----

@@ -24,13 +24,14 @@ async function trades() { // transaksi terbaru Bybit: [waktu, harga, jumlah, uru
 }
 async function cached(name, ttl, fns, ctx) {
   const key = new Request('https://cache.pendaki/' + name), c = caches.default, hit = await c.match(key);
-  if (hit) return hit;
+  const fresh = b => new Response(b, { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  if (hit && Date.now() - +hit.headers.get('x-t') < ttl * 1000) return fresh(hit.body);
   const err = [];
   for (const f of fns) {
     try {
-      const res = Response.json(await f(), { headers: { 'cache-control': 'public, max-age=' + ttl } });
-      ctx.waitUntil(c.put(key, res.clone()));
-      return res;
+      const b = JSON.stringify(await f());
+      ctx.waitUntil(c.put(key, new Response(b, { headers: { 'cache-control': 'public, max-age=' + ttl, 'x-t': String(Date.now()) } })));
+      return fresh(b);
     } catch (e) { err.push(String(e.message)); }
   }
   return Response.json({ err }, { status: 502, headers: { 'cache-control': 'no-store' } });
@@ -103,7 +104,7 @@ async function scan(env, now, back) {
   return found;
 }
 async function arsip(u, env) {
-  const id = u.searchParams.get('id'), H = { headers: { 'cache-control': 'public, max-age=' + (id ? 86400 : 20) } };
+  const id = u.searchParams.get('id'), H = { headers: { 'cache-control': id ? 'public, max-age=86400' : 'no-store' } };
   if (id) {
     if (!/^\d{13}$/.test(id)) return new Response('{}', { status: 400 });
     const e = await env.DB.prepare('SELECT id, kind, hv, data FROM events WHERE id = ?').bind(+id).first();
