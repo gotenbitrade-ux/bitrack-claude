@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arsip video Pendaki Bitcoin</title>
+<meta name="description" content="Daftar lonjakan dan penurunan tajam harga Bitcoin. Pilih satu untuk dijadikan video.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#071229;color:#f3f7ff;font:500 16px/1.35 'Baloo 2',system-ui,sans-serif;color-scheme:dark}
+header{background:linear-gradient(#0f3f8c,#071229);padding:22px 16px 26px}.in{max-width:680px;margin:0 auto}
+header a{color:#bcd2f7;font-weight:700;text-decoration:none;display:inline-block;padding:6px 0}h1{font-size:32px;line-height:1.05;font-weight:800;margin:8px 0 8px;text-wrap:balance}p{margin:0;color:#c4d0e8}
+main{padding:0 16px 40px}ul{list-style:none;margin:0 auto;padding:0;max-width:680px;display:grid;gap:12px}
+li{display:grid;grid-template-columns:92px 1fr;gap:4px 14px;align-items:center;background:#0e2147;border:1px solid #24427c;border-radius:18px;padding:12px 14px}
+.pic{grid-row:1/3;width:92px;height:66px;background-size:500% 500%;background-position:0 0}.up .pic{background-image:url(banteng.webp)}.down .pic{background-image:url(beruang.webp)}
+h2{font-size:21px;font-weight:800;line-height:1.1;margin:0}.up h2{color:#4be38a}.down h2{color:#ff7a75}li p{font-size:14px}
+svg{width:100%;height:34px;display:block;grid-column:1/-1;overflow:visible}
+li a{grid-column:1/-1;display:grid;place-items:center;min-height:46px;border-radius:13px;background:linear-gradient(#1c86ff,#0849cf);border:2px solid #63b4ff;color:#fff;font-weight:700;font-size:16px;text-decoration:none}
+a:focus-visible{outline:3px solid #fff;outline-offset:2px}#msg{max-width:680px;margin:0 auto 14px}
+</style></head><body>
+<header><div class="in"><a href="/">← Kembali ke Pendaki</a><h1>Arsip lonjakan Bitcoin</h1><p>Dicatat otomatis 24 jam, termasuk saat halaman ini ditutup. Pilih kejadian, lalu tunggu sekitar 12 detik sampai videonya jadi.</p></div></header>
+<main><p id="msg" role="status">Memuat arsip…</p><ul id="list"></ul></main>
+<script>
+{
+const $=i=>document.getElementById(i),BL='Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' ');
+const when=t=>{const d=new Date(t+7*36e5),n=new Date(Date.now()+7*36e5),k=q=>Math.floor(q/864e5),s=k(n)-k(d);return(s===0?'Hari ini':s===1?'Kemarin':d.getUTCDate()+' '+BL[d.getUTCMonth()])+', '+String(d.getUTCHours()).padStart(2,'0')+'.'+String(d.getUTCMinutes()).padStart(2,'0')+' WIB'};
+const spark=(a,c)=>{const lo=Math.min(...a),hi=Math.max(...a),p=a.map((v,n)=>(n/(a.length-1)*300).toFixed(1)+','+(31-(v-lo)/((hi-lo)||1)*28).toFixed(1)).join(' ');return '<svg viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+p+'" fill="none" stroke="'+c+'" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>'};
+fetch('/api/arsip').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  const L=d.list||[];$('msg').textContent=L.length?L.length+' kejadian tersimpan. Arsip menyimpan 100 yang terbaru.':'Belum ada kejadian. Begitu BTC bergerak cepat, videonya muncul di sini.';
+  $('list').innerHTML=L.map(e=>{const up=e.kind==='up',n=Math.round(+e.usd);return '<li class="'+(up?'up':'down')+'"><div class="pic"></div><h2>'+(up?'Naik':'Turun')+' $'+n.toLocaleString('id-ID')+' dalam 1 menit</h2><p>'+when(+e.id)+' · '+(up?'+':'-')+Math.abs(+e.pct).toLocaleString('id-ID',{maximumFractionDigits:2})+'%'+(e.hv?' · volume tinggi':'')+'</p>'+spark(e.mini.map(Number),up?'#4be38a':'#ff7a75')+'<a href="/?klip='+(+e.id)+'">Buat video</a></li>'}).join('');
+}).catch(()=>{$('msg').textContent='Arsip belum bisa dimuat. Coba muat ulang sebentar lagi.'});
+}
+</script></body></html>

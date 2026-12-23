@@ -18,6 +18,9 @@ h1{font-size:16px;font-weight:700;margin:0;line-height:1.15}
 h1 small{display:block;font-size:13px;font-weight:500;color:var(--dim)}
 #price{text-shadow:0 2px 0 #8fa6cf,0 5px 10px #000a;font-size:clamp(28px,8vw,40px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 #chg{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;min-width:62px;text-align:right}
+#arsip{justify-self:center;color:#fff;font-weight:700;font-size:15px;text-decoration:none;padding:9px 18px;border-radius:12px;border:2px solid #2d4d86;background:linear-gradient(#1b3565,#0c1d3f)}
+.klip header,.klip footer,.klip #hud,.klip #say{display:none}.klip main{position:fixed;inset:0;background:#050b1c}.klip #stage{inset:0;margin:auto;width:min(100vw,56.25dvh);height:auto;aspect-ratio:9/16}
+#kbar{position:absolute;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#071229f0,#071229);display:grid;gap:10px;justify-items:center;text-align:center}#kbar p{margin:0;font-weight:700}#kbar small{color:var(--dim);font-size:14px}#kbar i{display:block;width:min(300px,80vw);height:6px;border-radius:3px;background:#ffffff26;overflow:hidden}#kbar i::after{content:'';display:block;height:100%;width:var(--p,0%);background:#4be38a}#kbar div{display:grid;gap:8px;width:min(340px,100%)}#kbar a,#kbar button{display:grid;place-items:center;min-height:48px;border-radius:14px;border:2px solid #2d4d86;background:linear-gradient(#1b3565,#0c1d3f);color:#fff;font:700 17px 'Baloo 2',system-ui,sans-serif;text-decoration:none}#kbar .go{background:linear-gradient(#25b866,#0b7a3f);border-color:#6df0a5}#kvid{position:absolute;inset:0;margin:auto;width:min(100vw,56.25dvh);aspect-ratio:9/16;background:#050b1c}
 #side{text-align:right}#side small{font-size:13px;color:var(--dim);white-space:nowrap}#stat.live{color:var(--up)}#stat.off{color:var(--down)}
 #hud div{cursor:pointer}#note{margin:0;font-size:13px;color:var(--dim);text-align:center}.live #tabs,.live #panes{display:none}
 .up{color:var(--up)}.down{color:var(--down)}
@@ -49,6 +52,7 @@ button[aria-pressed=true]{background:linear-gradient(#ffc02e,#f79400);border-col
 button:active{transform:translateY(1px);filter:brightness(1.15)}
 </style>
 <footer><canvas id="mini" role="img" aria-label="Garis harga"></canvas>
+<a id="arsip" href="/arsip">Arsip video lonjakan BTC</a>
 <p id="note"><span id="clock"></span>Data BTC/USDT perpetual. Menjelaskan yang sedang terjadi, bukan prediksi atau saran finansial.</p>
 <div id="tabs"><button id="t-price">Harga</button><button id="t-event">Kejadian</button><button id="t-ind">Indikator</button></div>
 <div id="panes"><div id="p-price" class="four"><button id="m-up">Naik</button><button id="m-down">Turun</button><button id="m-flat">Diam</button><button id="m-auto">Auto</button></div>
@@ -57,7 +61,9 @@ button:active{transform:translateY(1px);filter:brightness(1.15)}
 <script>
 {
 /* ============ PENGATURAN ============ */
-const TEST=/[?&]tes=1/.test(location.search);   // ?tes=1 = simulasi + tombol uji
+const KLIP=(location.search.match(/[?&]klip=(\d+)/)||[])[1]||'';   // ?klip=ID = putar ulang kejadian dari arsip dan jadikan video
+let KD=null;
+const TEST=!KLIP&&/[?&]tes=1/.test(location.search);   // ?tes=1 = simulasi + tombol uji
 let STEP_USD=50, START=48900;  // live: ditentukan dari gerakan BTC (lihat bagian DATA LIVE)
 const BEAST_STEPS=8;          // harga melompat >= 8 anak tangga ($400): naik = banteng, turun = beruang
 const ZOOM=.8, ZOOM_RIDE=.6;  // jarak kamera: makin kecil makin jauh
@@ -219,7 +225,7 @@ function step(dt){
   walk=mix(walk,moving?1:0,1-Math.exp(-dt*7));
   mood=mix(mood,moving?(dirNow>0?1:0):.75,1-Math.exp(-dt*.9));
   wingStep(dt);
-  if(wingT<=0&&!ride&&!call&&!hopQ&&(TEST||L.ready))say(moving?(dirNow>0?'Harga naik. Pendaki menaiki tangga!':'Harga turun. Pendaki menuruni tangga.'):sit>.2?'Harga sedang diam. Pendaki duduk istirahat.':walk<.08?'Harga sedang tenang. Pendaki berhenti sebentar.':lastSay,1);
+  if(wingT<=0&&!ride&&!call&&!hopQ&&(TEST||KLIP||L.ready))say(moving?(dirNow>0?'Harga naik. Pendaki menaiki tangga!':'Harga turun. Pendaki menuruni tangga.'):sit>.2?'Harga sedang diam. Pendaki duduk istirahat.':walk<.08?'Harga sedang tenang. Pendaki berhenti sebentar.':lastSay,1);
 }
 
 /* ============ POSE PENDAKI ============ */
@@ -374,7 +380,7 @@ function rideStep(dt){
   const r=ride;r.t+=dt;
   if(!r.free){while(Math.abs(price-cur)>=STEP_USD&&r.ph!=='out'&&!call){const d=Math.sign(price-cur);addStep(d,.2,.035);cur+=d*STEP_USD}dirNow=r.k.dir;p=0}
   // harga sudah terkejar tapi baru mulai lari: tambah pijakan datar (harga tetap), bukan naik/turun palsu
-  if(r.ph!=='out'&&!r.free&&!call&&!TEST)while((lastX()-480-r.x)/TREAD<2.6&&(r.flat|0)<15){addStep(0,.2,.035);r.flat=(r.flat|0)+1}
+  if(r.ph!=='out'&&!r.free&&!call&&!TEST&&!KLIP)while((lastX()-480-r.x)/TREAD<2.6&&(r.flat|0)<15){addStep(0,.2,.035);r.flat=(r.flat|0)+1}
   const end=lastX()-480;
   if(r.ph==='in'){
     const goal=pose().hx+(r.k.ax-r.k.seat[0])*r.k.z;r.x=mix(r.x0,Math.min(goal,Math.max(end,goal)),clamp(r.t/.7,0,1));
@@ -422,7 +428,8 @@ function strip(k,par,top,h){const q=pic(k);if(!q.naturalWidth)return;const w=h*q
 function haze(y0,y1,c){const f=g.createLinearGradient(0,y0,0,y1);f.addColorStop(0,c+'00');f.addColorStop(1,c+'b0');g.fillStyle=f;g.fillRect(0,y0,W,y1-y0)}
 /* ============ WAKTU WIB ============ */
 const JAM=TEST?parseFloat(new URLSearchParams(location.search).get('jam')):NaN;   // ?tes=1&jam=18 untuk mencoba
-const wib=()=>isFinite(JAM)?((JAM%24)+24)%24:(Date.now()/36e5+7)%24;
+const clockNow=()=>KD?KD.at:Date.now();
+const wib=()=>KD?(KD.at/36e5+7)%24:isFinite(JAM)?((JAM%24)+24)%24:(Date.now()/36e5+7)%24;
 // jam: langit atas, tengah, bawah | warna cahaya di pemandangan | bintang 0..1
 const SKY=[[0,'#030818','#0a1736','#1b2f5c','#3c4f8c',1],[4.4,'#030818','#0a1736','#1b2f5c','#3c4f8c',1],[5.2,'#18275a','#63498a','#dd8468','#6d6da6',.45],[5.9,'#3a74bd','#eaa07c','#ffd79c','#dcb6a4',0],[7.3,'#1c69c8','#58aef0','#c8e7fb','#fff0dc',0],[9,'#0f56b8','#3f9cec','#b4def9','#ffffff',0],[15,'#0f56b8','#3f9cec','#b4def9','#ffffff',0],[16.6,'#2a62b4','#7cb0e0','#ffe2b4','#ffe9c8',0],[17.6,'#39488f','#e47c58','#ffbe6e','#eea47c',0],[18.3,'#181f52','#733f7e','#dc6c5c','#77639c',.3],[19.2,'#050b20','#0d1a3e','#22376a','#42548f',1],[24,'#030818','#0a1736','#1b2f5c','#3c4f8c',1]];
 const rgbHex=c=>'#'+c.match(/\d+/g).slice(0,3).map(q=>(+q).toString(16).padStart(2,'0')).join('');
@@ -440,7 +447,7 @@ function retint(){
     x.globalCompositeOperation='multiply';x.fillStyle=mixHex(sky.c[3],'#ffffff',{batu:.34,awan:.1,rumput:.25}[k]||0);x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='destination-in';x.drawImage(q,0,0)}
 }
 function moon(x,y,r){ // fase bulan sesuai tanggal
-  const f=((Date.now()/864e5-10962.76)/29.530588)%1, L=Math.cos(f*2*Math.PI), right=f<.5;
+  const f=((clockNow()/864e5-10962.76)/29.530588)%1, L=Math.cos(f*2*Math.PI), right=f<.5;
   g.globalCompositeOperation='lighter';const q=g.createRadialGradient(x,y,r*.6,x,y,r*6);q.addColorStop(0,'rgba(190,212,255,'+(.42*sky.night).toFixed(3)+')');q.addColorStop(1,'rgba(150,185,255,0)');g.fillStyle=q;g.fillRect(x-r*6,y-r*6,r*12,r*12);g.globalCompositeOperation='source-over';
   g.fillStyle='#2a3a66';g.beginPath();g.arc(x,y,r,0,7);g.fill();
   g.save();if(!right){g.translate(x,0);g.scale(-1,1);g.translate(-x,0)}
@@ -659,13 +666,71 @@ function liveTick(dt){
   const n={};for(const k in L.t)n[k]=mix(ind[k],L.t[k],1-Math.exp(-dt*1.2));setIndicators(n);
 }
 
+/* ============ PUTAR ULANG ARSIP -> VIDEO ============ */
+const KT={pre:1.9,run:5.2,tail:2.6};     // detik di video: pembuka, lonjakan, penutup
+let kt=0,kOn=false,kDone=false,rec=null,chunks=[],kFired=false;
+const kbar=h=>{let e=$('kbar');if(!e){e=document.createElement('div');e.id='kbar';document.querySelector('main').append(e)}e.innerHTML=h;return e};
+const kFail=t=>{kOn=false;kbar('<p>'+t+'</p><div><a class="go" href="'+location.pathname+location.search+'">Coba lagi</a><a href="/arsip">Kembali ke arsip</a></div>')};
+function kPrice(){ // data harga per detik: s[0] = 75 detik sebelum puncak, s[75] = puncak
+  const n=KD.s.length-1,x=kt<KT.pre?mix(0,15,kt/KT.pre):kt<KT.pre+KT.run?mix(15,75,(kt-KT.pre)/KT.run):mix(75,n,clamp((kt-KT.pre-KT.run)/KT.tail,0,1)),a=Math.floor(x);
+  return mix(KD.s[a],KD.s[Math.min(n,a+1)],x-a);
+}
+async function startKlip(){
+  kbar('<p>Mengambil data kejadian…</p>');
+  try{const z=await fetch('/api/arsip?id='+KLIP);if(!z.ok)throw 0;KD=await z.json();if(!KD.s||KD.s.length<80)throw 0}catch(e){return kFail('Kejadian ini tidak bisa dimuat.')}
+  try{await Promise.all(['800 40px "Baloo 2"','700 20px "Baloo 2"'].map(f=>document.fonts.load(f)))}catch(e){}
+  const mv=Math.abs(KD.s[75]-KD.s[15]);STEP_USD=[1,2,5,10,20,25,50,100,200,500].reduce((a,b)=>Math.abs(b-mv/22)<Math.abs(a-mv/22)?b:a);
+  const c=KD.h.concat(KD.s[0]);let lv=Math.round(c[0]/STEP_USD),hs=[lv];for(const q of c)while(Math.abs(q/STEP_USD-lv)>=1){lv+=Math.sign(q/STEP_USD-lv);hs.push(lv)}
+  hs=hs.slice(-40);while(hs.length<8)hs.unshift(hs[0]);START=lv*STEP_USD;H=hs.map(q=>q-lv);B=H.map(()=>[-9,.2]);base=0;i=H.length-1;cur=START;price=KD.s[0];camX=camY=0;skyT=-9;size();
+  Object.assign(ind,{cvd:0,volume:.45,oi:.4,funding:0});kOn=true;
+  const ty=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1.4d0028','video/mp4','video/webm;codecs=vp9','video/webm'].find(q=>self.MediaRecorder&&MediaRecorder.isTypeSupported(q));
+  if(ty&&cv.captureStream){try{rec=new MediaRecorder(cv.captureStream(30),{mimeType:ty,videoBitsPerSecond:1e7});rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=kResult;tick(0);rec.start(500)}catch(e){rec=null}}
+  kbar(rec?'<p>Membuat video…</p><i></i><small>Biarkan halaman ini terbuka sampai selesai.</small>':'<p>Browser ini tidak bisa membuat video.</p><small>Animasinya tetap diputar.</small>');
+  t0=performance.now();requestAnimationFrame(loop);
+}
+function klipTick(dt){
+  if(!kOn)return;kt+=dt;price=kPrice();const T1=KT.pre+KT.run;surge=kt<T1+.3?1:0;
+  if(!kFired&&kt>KT.pre-.5){kFired=true;triggerEvent(KD.kind==='up'?'PUMP':'DUMP',{usd:Math.abs(KD.s[75]-KD.s[15]),highVolume:!!KD.hv})}
+  const end=T1+KT.tail+1.2,b=$('kbar');if(rec&&b)b.style.setProperty('--p',Math.min(100,kt/end*100)+'%');
+  if((kt>end&&!ride)||kt>end+4){if(!kDone){kDone=true;kOn=false;if(rec&&rec.state!=='inactive')rec.stop();else kFail('Selesai diputar.')}}
+}
+function kResult(){
+  if(!kDone)return;
+  const ty=rec.mimeType||chunks[0]?.type||'video/mp4',mp4=ty.includes('mp4'),blob=new Blob(chunks,{type:ty.split(';')[0]}),d=new Date(KD.at+7*36e5).toISOString(),name='btc-'+(KD.kind==='up'?'naik':'turun')+'-'+d.slice(0,10)+'-'+d.slice(11,13)+d.slice(14,16)+(mp4?'.mp4':'.webm'),url=URL.createObjectURL(blob);
+  if(!blob.size)return kFail('Videonya kosong.');
+  const v=document.createElement('video');v.id='kvid';v.src=url;v.playsInline=v.muted=v.loop=v.autoplay=true;$('stage').after(v);v.play().catch(()=>{});window.__clip={size:blob.size,name,type:ty};
+  let file=null;try{file=new File([blob],name,{type:blob.type})}catch(e){}
+  const share=file&&navigator.canShare&&navigator.canShare({files:[file]});
+  kbar('<div><button class="go" id="ksave">Simpan video</button><a href="/arsip">Kembali ke arsip</a></div>'+(mp4?'':'<small>Browser ini menghasilkan WebM. Untuk TikTok, buka di iPhone supaya jadi MP4.</small>'));
+  $('ksave').onclick=async()=>{if(share){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove()};
+}
+if(KLIP)document.addEventListener('visibilitychange',()=>{if(document.hidden&&kOn){try{if(rec)rec.stop()}catch(e){}kFail('Pembuatan video terputus karena halaman ditutup.')}});
+function plate(x,y,w,h,r,a){g.fillStyle='rgba(7,18,41,'+a+')';g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function lines(t,max){const o=[];let l='';for(const w of t.split(' ')){const q=l?l+' '+w:w;if(g.measureText(q).width>max&&l){o.push(l);l=w}else l=q}o.push(l);return o}
+function klipOverlay(){ // teks yang ikut terekam; dijauhkan dari tombol TikTok di kanan dan bawah
+  if(!KD)return;g.setTransform(D,0,0,D,0,0);const up=KD.kind==='up',col=up?'#4be38a':'#ff6b68',F=(w,s)=>g.font=w+' '+s+'px "Baloo 2",system-ui,sans-serif',id=n=>Math.round(Math.abs(n)).toLocaleString('id-ID');
+  g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+  const f=g.createLinearGradient(0,0,0,190);f.addColorStop(0,'#050b1ce0');f.addColorStop(1,'#050b1c00');g.fillStyle=f;g.fillRect(0,0,W,190);
+  const d=new Date(KD.at+7*36e5),tm=d.getUTCDate()+' '+'Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' ')[d.getUTCMonth()]+' '+d.getUTCFullYear()+', '+String(d.getUTCHours()).padStart(2,'0')+'.'+String(d.getUTCMinutes()).padStart(2,'0')+' WIB';
+  g.fillStyle='#dbe6fb';F(700,15);g.fillText('Bitcoin · '+tm,W/2,50);
+  F(800,50);g.fillStyle='#8fa6cf';g.fillText('$'+Math.round(price).toLocaleString('en-US'),W/2,90);g.fillStyle='#fff';g.fillText('$'+Math.round(price).toLocaleString('en-US'),W/2,87);
+  const ch=price-KD.s[15];if(kt>KT.pre){F(800,21);g.fillStyle=ch>=0?'#4be38a':'#ff6b68';g.fillText((ch>=0?'+$':'-$')+id(ch)+'  ('+(ch>=0?'+':'-')+Math.abs(ch/KD.s[15]*100).toLocaleString('id-ID',{maximumFractionDigits:2,minimumFractionDigits:2})+'%)',W/2,124)}
+  const q=clamp(kt/.25,0,1)*clamp((KT.pre+.15-kt)/.3,0,1);
+  if(q>0){const z=.86+.14*ease(clamp(kt/.25,0,1));g.save();g.globalAlpha=q;g.translate(W/2,218);g.scale(z,z);plate(-168,-64,336,128,26,.86);g.strokeStyle=col;g.lineWidth=3;g.stroke();
+    {const t='BTC '+(up?'naik':'turun')+' $'+id(KD.s[75]-KD.s[15]);F(800,46);F(800,Math.min(46,46*296/g.measureText(t).width));g.fillStyle=col;g.fillText(t,0,-18)}F(700,24);g.fillStyle='#fff';g.fillText('dalam 1 menit',0,30);g.restore()}
+  if(kt>KT.pre-.3){F(700,19);const l=lines(kt>KT.pre+KT.run&&(!ride||ride.free)?'Dalam 1 menit, BTC '+(up?'naik':'turun')+' $'+id(KD.s[75]-KD.s[15])+'.':lastSay,290),h=l.length*25+18,w=Math.max(...l.map(t=>g.measureText(t).width))+38,y=Ht*.735;plate(W/2-w/2,y,w,h,18,.9);g.strokeStyle='#3f8cf5';g.lineWidth=2;g.stroke();g.fillStyle='#fff';l.forEach((t,n)=>g.fillText(t,W/2,y+9+12.5+n*25+1))}
+  F(800,17);g.lineWidth=4;g.strokeStyle='#050b1cc0';g.strokeText('pendaki.bitrade.homes',W/2,Ht*.862);g.fillStyle='#ffc043';g.fillText('pendaki.bitrade.homes',W/2,Ht*.862);
+  F(500,11.5);g.fillStyle='#c4d0e8';g.fillText('Animasi dari data harga BTC-USDT OKX',W/2,Ht*.89);
+}
+
 /* ============ JALAN ============ */
-function size(){D=Math.min(devicePixelRatio||1,2.5);W=cv.clientWidth;Ht=cv.clientHeight;cv.width=W*D;cv.height=Ht*D}
-function tick(dt){T+=dt;if(TEST)simulate(dt);else liveTick(dt);effects(dt);step(dt);frame(dt);panel(dt)}
+function size(){if(KLIP){W=390;Ht=390*16/9;const w=devicePixelRatio>=2.5?1080:720;D=w/390;if(cv.width!==w){cv.width=w;cv.height=w*16/9}return}
+  D=Math.min(devicePixelRatio||1,2.5);W=cv.clientWidth;Ht=cv.clientHeight;cv.width=W*D;cv.height=Ht*D}
+function tick(dt){T+=dt;if(TEST)simulate(dt);else if(KLIP)klipTick(dt);else liveTick(dt);effects(dt);step(dt);frame(dt);if(KLIP)klipOverlay();else panel(dt)}
 if(TEST)window.__tick=tick;window.__state=()=>({ride:ride&&{kind:ride.kind,ph:ride.ph,x:ride.x,u:ride.u,free:ride.free},left:ride&&(ride.x-700-camX)*S+W*mix(.6,.42,zoom),call,sit,moving,hop:hop&&{kind:hop.kind,t:hop.t,go:hop.go},hopQ,i,n:H.length,fx,live:TEST?0:{src:L.src,ind:{...ind},t:{...L.t},sig:L.sig,step:STEP_USD,oi:L.oiNow,fr:L.fr},gap:(price-cur)/STEP_USD});
 const ro=new ResizeObserver(()=>{size();if(art.complete)frame(0)});ro.observe(cv);size();
-if(TEST){setMode('auto');nextT=4;drift=75;$('stat').textContent='Data simulasi';$('unit').textContent='1 tangga = $50'}else{document.body.className='live';startLive()}
+if(TEST){setMode('auto');nextT=4;drift=75;$('stat').textContent='Data simulasi';$('unit').textContent='1 tangga = $50'}else if(KLIP){document.body.className='live klip'}else{document.body.className='live';startLive()}
 let t0=0;function loop(t){if(!window.__hold)tick(clamp((t-t0)/1000,0,.05));t0=t;requestAnimationFrame(loop)}
-Promise.race([Promise.all([art,...Object.values(IMG)].map(q=>new Promise(z=>{if(q.complete&&q.naturalWidth)z();else q.addEventListener('load',z,{once:true})}))),new Promise(z=>setTimeout(z,12000))]).then(()=>{if(art.naturalWidth)makeShade();else art.addEventListener('load',makeShade,{once:true});requestAnimationFrame(loop)});
+Promise.race([Promise.all([art,...Object.values(IMG)].map(q=>new Promise(z=>{if(q.complete&&q.naturalWidth)z();else q.addEventListener('load',z,{once:true})}))),new Promise(z=>setTimeout(z,12000))]).then(()=>{if(art.naturalWidth)makeShade();else art.addEventListener('load',makeShade,{once:true});if(KLIP){startKlip();return}requestAnimationFrame(loop)});
 }
 </script></body></html>

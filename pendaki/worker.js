@@ -40,15 +40,73 @@ async function file(u) { // coba ulang sekali kalau sumbernya sedang gagal
     try { const r = await fetch(u, { cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 31536000, '300-599': 0 } } }); if (r.ok || n > 1) return r; } catch (e) { if (n > 1) return new Response('', { status: 502 }); }
   }
 }
+// ---------- pencatat 24 jam: tiap menit cari gerakan cepat, simpan harga per detik ----------
+const OK = 'https://www.okx.com/api/v5/market/', INST = 'instId=BTC-USDT-SWAP';
+async function candles(bar, before, n) { // terbaru dulu dari OKX, hasilnya urut naik: [ms, buka, tinggi, rendah, tutup, nilai USD]
+  let out = [], after = before;
+  while (out.length < n) {
+    const d = await J(OK + (bar === '1s' ? 'history-candles' : 'candles') + '?' + INST + '&bar=' + bar + '&limit=' + (bar === '1s' ? 100 : 300) + '&after=' + after);
+    if (d.code !== '0') throw new Error('okx ' + d.code + ' ' + d.msg);
+    if (!d.data.length) break;
+    out = out.concat(d.data.map(r => [+r[0], +r[1], +r[2], +r[3], +r[4], +r[7]])); after = out[out.length - 1][0];
+  }
+  return out.reverse();
+}
+const CFG = { sigma: 3.5, minPct: .2, rest: 300e3, tail: 20, keep: 100 };
+async function scan(env, now, back) {
+  const meta = await env.DB.prepare("SELECT v FROM meta WHERE k='last'").first(), last = Math.max(meta ? +meta.v : 0, now - (back || 3 * 3600e3)), end = Math.floor(now / 1000) * 1000 - 25e3;
+  if (end <= last) return { skip: 1 };
+  const m = await candles('1m', now + 60e3, Math.min(1440, Math.ceil((now - last) / 60e3) + 250));
+  const prev = await env.DB.prepare('SELECT MAX(id) v FROM events').first(); let lastEv = +(prev && prev.v) || 0;
+  const found = []; let budget = 10, done = end;
+  for (let i = 242; i < m.length; i++) {
+    if (m[i][0] + 60e3 <= last || m[i][0] > end) continue;
+    let q = 0; for (let k = i - 240; k < i - 1; k++) q += (m[k + 1][4] - m[k][4]) ** 2;
+    const sig = Math.sqrt(q / 239), need = Math.max(CFG.sigma * sig, m[i][1] * CFG.minPct / 100);
+    if (Math.max(m[i][2], m[i - 1][2]) - Math.min(m[i][3], m[i - 1][3]) < need || m[i][0] + 60e3 < lastEv + CFG.rest) continue;
+    if (!budget--) { done = Math.max(last, m[i][0] - 1000); break; }   // sisanya dilanjutkan menit berikutnya
+    const t0 = m[i][0] - 140e3, t1 = Math.min(end + 25e3, m[i][0] + 125e3), raw = await candles('1s', t1, Math.ceil((t1 - t0) / 1000));
+    const P = new Map(raw.map(c => [c[0], c])), at = []; let p = raw.length ? raw[0][4] : 0;
+    for (let t = t0; t < t1; t += 1000) { const c = P.get(t); if (c) p = c[4]; at.push([t, p, c ? c[5] : 0]); }
+    const mv = n => at[n][1] - at[n - 60][1]; let hit = -1;
+    for (let n = 76; n < at.length - CFG.tail; n++) { const t = at[n][0]; if (t > last && t <= end && t >= m[i][0] && t < m[i][0] + 60e3 && t > lastEv + CFG.rest && Math.abs(mv(n)) >= need) { hit = n; break; } }
+    if (hit < 0) continue;
+    const sg = Math.sign(mv(hit)); let best = hit;                       // puncak gerakan dalam 40 detik berikutnya
+    for (let n = hit; n < Math.min(at.length - CFG.tail, hit + 40); n++) if (mv(n) * sg > mv(best) * sg) best = n;
+    const s = at.slice(best - 75, best + CFG.tail + 1), vol = at.slice(best - 59, best + 1).reduce((a, c) => a + c[2], 0), usual = m.slice(i - 240, i).map(c => c[5]);
+    const id = at[best][0], usd = Math.abs(mv(best)), pct = mv(best) / at[best - 60][1] * 100, hv = usual.filter(v => v < vol).length / usual.length > .9 ? 1 : 0;
+    const h = m.slice(Math.max(0, i - 62), i - 2).map(c => c[4]);
+    await env.DB.prepare('INSERT OR IGNORE INTO events (id, kind, usd, pct, hv, mini, data) VALUES (?,?,?,?,?,?,?)').bind(id, sg > 0 ? 'up' : 'down', usd, pct, hv, JSON.stringify(s.filter((_, n) => n % 4 === 3).map(c => c[1])), JSON.stringify({ s: s.map(c => c[1]), h })).run();
+    lastEv = id; found.push([id, Math.round(mv(best))]);
+  }
+  await env.DB.batch([env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('last', ?)").bind(String(done)), env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('info', ?)").bind(JSON.stringify({ t: now, found, menit: m.length })), env.DB.prepare('DELETE FROM events WHERE id NOT IN (SELECT id FROM events ORDER BY id DESC LIMIT ' + CFG.keep + ')')]);
+  return found;
+}
+async function arsip(u, env) {
+  const id = u.searchParams.get('id'), H = { headers: { 'cache-control': 'public, max-age=' + (id ? 86400 : 20) } };
+  if (id) {
+    if (!/^\d{13}$/.test(id)) return new Response('{}', { status: 400 });
+    const e = await env.DB.prepare('SELECT id, kind, hv, data FROM events WHERE id = ?').bind(+id).first();
+    return e ? Response.json({ at: e.id, kind: e.kind, hv: e.hv, ...JSON.parse(e.data) }, H) : new Response('{}', { status: 404 });
+  }
+  const r = await env.DB.prepare('SELECT id, kind, usd, pct, hv, mini FROM events ORDER BY id DESC LIMIT 100').all();
+  const i = await env.DB.prepare("SELECT v FROM meta WHERE k='info'").first();
+  return Response.json({ list: r.results.map(e => ({ ...e, mini: JSON.parse(e.mini) })), info: i ? JSON.parse(i.v) : null }, H);
+}
 export default {
+  async scheduled(ev, env, ctx) {
+    try { await scan(env, Date.now(), 18 * 3600e3); }
+    catch (e) { console.log('arsip ' + e.message); await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('err', ?)").bind(JSON.stringify([Date.now(), String(e.message)])).run(); }
+  },
   async fetch(req, env, ctx) {
     const p = new URL(req.url).pathname;
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('', { status: 405 });
     if (p === '/api/init') return new URL(req.url).searchParams.get('src') === 'okx' ? cached('okx', 20, [okx], ctx) : cached('bybit', 20, [bybit], ctx);
     if (p === '/api/poll') return cached('poll', 1, [trades], ctx);
-    const m = p.match(/^\/([a-z0-9]+)\.webp$/), page = p === '/' || p === '/index.html';
+    if (p === '/api/arsip') { try { return await arsip(new URL(req.url), env); } catch (e) { console.log('api arsip ' + e.message); return new Response('{}', { status: 500 }); } }
+    const m = p.match(/^\/([a-z0-9]+)\.webp$/), page = p === '/' || p === '/index.html' ? 'index.html' : p === '/arsip' ? 'arsip.html' : '';
     if (!page && !(m && FILES.includes(m[1]))) return new Response('Tidak ditemukan', { status: 404 });
-    const r = await file(REPO + (page ? 'index.html' : m[1] + '.webp'));
+    const r = await file(REPO + (page || m[1] + '.webp'));
     if (!r.ok) return new Response('Halaman sedang bermasalah, coba lagi sebentar.', { status: 502 });
     return new Response(r.body, { headers: { 'content-type': page ? 'text/html; charset=utf-8' : 'image/webp', 'cache-control': page ? 'no-cache' : 'public, max-age=86400', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
   }
