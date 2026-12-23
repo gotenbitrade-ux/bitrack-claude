@@ -539,7 +539,7 @@ async function startLive(){
 }
 async function relearn(){const s=L.src;try{const d=await getInit(s);if(s===L.src)learn(d);return true}catch(e){return false}}
 async function newSrc(n){ // pindah bursa: ukur ulang kebiasaannya
-  if(L.src===n)return true;L.src=n;L.secs=[];L.wh=null;L.known=0;for(let k=0;k<3;k++){if(await relearn())return true;if(L.src!==n)return true;await new Promise(z=>setTimeout(z,1500))}return false}
+  if(L.src===n)return true;L.src=n;L.secs=[];L.wh=null;L.known=0;L.jump=1;for(let k=0;k<3;k++){if(await relearn())return true;if(L.src!==n)return true;await new Promise(z=>setTimeout(z,1500))}return false}
 // ---- cadangan terakhir: ambil transaksi Bybit lewat server kita, tiap 2 detik ----
 let polling=false,pollT=0,pseq=0;
 async function poll(){
