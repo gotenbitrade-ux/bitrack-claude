@@ -720,7 +720,7 @@ function klipOverlay(){ // teks yang ikut terekam; dijauhkan dari tombol TikTok 
     {const t='BTC '+(up?'naik':'turun')+' $'+id(KD.s[75]-KD.s[15]);F(800,46);F(800,Math.min(46,46*296/g.measureText(t).width));g.fillStyle=col;g.fillText(t,0,-18)}F(700,24);g.fillStyle='#fff';g.fillText('dalam 1 menit',0,30);g.restore()}
   if(kt>KT.pre-.3){F(700,19);const l=lines(kt>KT.pre+KT.run&&(!ride||ride.free)?'Dalam 1 menit, BTC '+(up?'naik':'turun')+' $'+id(KD.s[75]-KD.s[15])+'.':lastSay,290),h=l.length*25+18,w=Math.max(...l.map(t=>g.measureText(t).width))+38,y=Ht*.735;plate(W/2-w/2,y,w,h,18,.9);g.strokeStyle='#3f8cf5';g.lineWidth=2;g.stroke();g.fillStyle='#fff';l.forEach((t,n)=>g.fillText(t,W/2,y+9+12.5+n*25+1))}
   F(800,17);g.lineWidth=4;g.strokeStyle='#050b1cc0';g.strokeText('pendaki.bitrade.homes',W/2,Ht*.862);g.fillStyle='#ffc043';g.fillText('pendaki.bitrade.homes',W/2,Ht*.862);
-  F(500,11.5);g.fillStyle='#c4d0e8';g.fillText('Animasi dari data harga BTC-USDT OKX',W/2,Ht*.89);
+  F(500,11.5);g.fillStyle='#c4d0e8';g.fillText('Animasi dari data harga BTC-USDT '+(KD.src==='binance'?'Binance':'OKX'),W/2,Ht*.89);
 }
 
 /* ============ JALAN ============ */

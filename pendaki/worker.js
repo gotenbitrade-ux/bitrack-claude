@@ -64,6 +64,13 @@ async function candles(bar, before, n) { // candle 1 detik OKX, urut naik
   }
   return out.reverse();
 }
+async function seconds(t0, t1) { // harga per detik: Binance spot (data publik), cadangannya OKX
+  try {
+    const d = await J('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1s&limit=1000&startTime=' + t0 + '&endTime=' + t1);
+    if (d.length > 60) return { src: 'binance', c: d.map(r => [+r[0], +r[1], +r[2], +r[3], +r[4], +r[7]]) };
+  } catch (e) { console.log('detik ' + e.message); }
+  return { src: 'okx', c: await candles('1s', t1, Math.ceil((t1 - t0) / 1000)) };
+}
 const CFG = { sigma: 3.5, minPct: .2, rest: 300e3, tail: 20, keep: 100 };
 async function scan(env, now, back) {
   const meta = await env.DB.prepare("SELECT v FROM meta WHERE k='last'").first(), last = Math.max(meta ? +meta.v : 0, now - (back || 3 * 3600e3)), end = Math.floor(now / 1000) * 1000 - 25e3;
@@ -77,9 +84,9 @@ async function scan(env, now, back) {
     const sig = Math.sqrt(q / 239), need = Math.max(CFG.sigma * sig, m[i][1] * CFG.minPct / 100);
     if (Math.max(m[i][2], m[i - 1][2]) - Math.min(m[i][3], m[i - 1][3]) < need || m[i][0] + 60e3 < lastEv + CFG.rest) continue;
     if (!budget--) { done = Math.max(last, m[i][0] - 1000); break; }   // sisanya dilanjutkan menit berikutnya
-    const t0 = m[i][0] - 140e3, t1 = Math.min(end + 25e3, m[i][0] + 125e3), raw = await candles('1s', t1, Math.ceil((t1 - t0) / 1000)).catch(e => { err = e.message; return null; });
-    if (!raw) { done = Math.max(last, m[i][0] - 1000); break; }
-    const P = new Map(raw.map(c => [c[0], c])), at = []; let p = raw.length ? raw[0][4] : 0;
+    const t0 = m[i][0] - 140e3, t1 = Math.min(end + 25e3, m[i][0] + 125e3), got = await seconds(t0, t1).catch(e => { err = e.message; return null; });
+    if (!got) { done = Math.max(last, m[i][0] - 1000); break; }
+    const raw = got.c, P = new Map(raw.map(c => [c[0], c])), at = []; let p = raw.length ? raw[0][4] : 0;
     for (let t = t0; t < t1; t += 1000) { const c = P.get(t); if (c) p = c[4]; at.push([t, p, c ? c[5] : 0]); }
     const mv = n => at[n][1] - at[n - 60][1]; let hit = -1;
     for (let n = 76; n < at.length - CFG.tail; n++) { const t = at[n][0]; if (t > last && t <= end && t >= m[i][0] && t < m[i][0] + 60e3 && t > lastEv + CFG.rest && Math.abs(mv(n)) >= need) { hit = n; break; } }
@@ -89,7 +96,7 @@ async function scan(env, now, back) {
     const s = at.slice(best - 75, best + CFG.tail + 1), vol = Math.max(m[i][5], m[i - 1][5]), usual = m.slice(i - 240, i).map(c => c[5]);
     const id = at[best][0], usd = Math.abs(mv(best)), pct = mv(best) / at[best - 60][1] * 100, hv = usual.filter(v => v < vol).length / usual.length > .9 ? 1 : 0;
     const off = (at.find(c => c[0] === m[i][0]) || at[0])[1] - m[i][1], h = m.slice(Math.max(0, i - 62), i - 2).map(c => Math.round((c[4] + off) * 10) / 10);
-    await env.DB.prepare('INSERT OR IGNORE INTO events (id, kind, usd, pct, hv, mini, data) VALUES (?,?,?,?,?,?,?)').bind(id, sg > 0 ? 'up' : 'down', usd, pct, hv, JSON.stringify(s.filter((_, n) => n % 4 === 3).map(c => c[1])), JSON.stringify({ s: s.map(c => c[1]), h })).run();
+    await env.DB.prepare('INSERT OR IGNORE INTO events (id, kind, usd, pct, hv, mini, data) VALUES (?,?,?,?,?,?,?)').bind(id, sg > 0 ? 'up' : 'down', usd, pct, hv, JSON.stringify(s.filter((_, n) => n % 4 === 3).map(c => c[1])), JSON.stringify({ s: s.map(c => c[1]), h, src: got.src })).run();
     lastEv = id; found.push([id, Math.round(mv(best))]);
   }
   await env.DB.batch([env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('last', ?)").bind(String(done)), env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('info', ?)").bind(JSON.stringify({ t: now, found, menit: m.length, err, sampai: done })), env.DB.prepare('DELETE FROM events WHERE id NOT IN (SELECT id FROM events ORDER BY id DESC LIMIT ' + CFG.keep + ')')]);
