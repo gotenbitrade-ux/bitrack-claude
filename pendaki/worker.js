@@ -107,15 +107,18 @@ async function arsip(u, env) {
   return Response.json({ list: r.results.map(e => ({ ...e, mini: JSON.parse(e.mini) })), info: i ? JSON.parse(i.v) : null }, H);
 }
 export default {
-  async scheduled(ev, env, ctx) {
-    try { await scan(env, Date.now(), 18 * 3600e3); }
-    catch (e) { console.log('arsip ' + e.message); await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('err', ?)").bind(JSON.stringify([Date.now(), String(e.message)])).run(); }
-  },
+  // jadwal bisa jalan dari lokasi mana saja; lewat SELF pencatat selalu jalan dari Singapura
+  async scheduled(ev, env, ctx) { await env.SELF.fetch('https://internal/__catat', { headers: { 'x-kunci': env.KUNCI } }); },
   async fetch(req, env, ctx) {
     const p = new URL(req.url).pathname;
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('', { status: 405 });
     if (p === '/api/init') return new URL(req.url).searchParams.get('src') === 'okx' ? cached('okx', 20, [okx], ctx) : cached('bybit', 20, [bybit], ctx);
     if (p === '/api/poll') return cached('poll', 1, [trades], ctx);
+    if (p === '/__catat') {
+      if (!env.KUNCI || req.headers.get('x-kunci') !== env.KUNCI) return new Response('Tidak ditemukan', { status: 404 });
+      try { return Response.json(await scan(env, Date.now(), 18 * 3600e3)); }
+      catch (e) { console.log('arsip ' + e.message); await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('err', ?)").bind(JSON.stringify([Date.now(), String(e.message)])).run(); return new Response('{}', { status: 500 }); }
+    }
     if (p === '/api/arsip') { try { return await arsip(new URL(req.url), env); } catch (e) { console.log('api arsip ' + e.message); return new Response('{}', { status: 500 }); } }
     const m = p.match(/^\/([a-z0-9]+)\.webp$/), page = p === '/' || p === '/index.html' ? 'index.html' : p === '/arsip' ? 'arsip.html' : '';
     if (!page && !(m && FILES.includes(m[1]))) return new Response('Tidak ditemukan', { status: 404 });
