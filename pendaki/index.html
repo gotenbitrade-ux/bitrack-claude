@@ -24,7 +24,7 @@ h1 small{display:block;font-size:13px;font-weight:500;color:var(--dim)}
 .klip header,.klip footer,.klip #hud,.klip #say{display:none}.klip main{position:fixed;inset:0;background:#050b1c}.klip #stage{inset:0;margin:auto;width:min(100vw,56.25dvh);height:auto;aspect-ratio:9/16}
 #kbar{position:absolute;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#071229f0,#071229);display:grid;gap:10px;justify-items:center;text-align:center}#kbar p{margin:0;font-weight:700}#kbar small{color:var(--dim);font-size:14px}#kbar i{display:block;width:min(300px,80vw);height:6px;border-radius:3px;background:#ffffff26;overflow:hidden}#kbar i::after{content:'';display:block;height:100%;width:var(--p,0%);background:#4be38a}#kbar div{display:grid;gap:8px;width:min(340px,100%)}#kbar a,#kbar button{display:grid;place-items:center;min-height:48px;border-radius:14px;border:2px solid #2d4d86;background:linear-gradient(#1b3565,#0c1d3f);color:#fff;font:700 17px 'Baloo 2',system-ui,sans-serif;text-decoration:none}#kbar .go{background:linear-gradient(#25b866,#0b7a3f);border-color:#6df0a5}#kvid{position:absolute;inset:0;margin:auto;width:min(100vw,56.25dvh);aspect-ratio:9/16;background:#050b1c}
 #side{text-align:right}#side small{font-size:13px;color:var(--dim);white-space:nowrap}#stat.live{color:var(--up)}#stat.off{color:var(--down)}
-#hud div{cursor:pointer}#note{margin:0;font-size:13px;color:var(--dim);text-align:center}.live #tabs,.live #panes{display:none}
+#hud div{cursor:pointer}#note{margin:0;font-size:13px;line-height:1.2;white-space:nowrap;color:var(--dim);text-align:center}.live #tabs,.live #panes{display:none}
 .up{color:var(--up)}.down{color:var(--down)}
 </style>
 <header><h1>BTC / USD<small id="stat">Menghubungkan…</small></h1><div id="price">$…</div><div id="side"><div id="chg" class="up">+0.00%</div><small id="unit"></small></div></header>
@@ -55,7 +55,7 @@ button:active{transform:translateY(1px);filter:brightness(1.15)}
 </style>
 <footer><canvas id="mini" role="img" aria-label="Garis harga"></canvas>
 <div id="nav"><button id="ganti">Ganti karakter</button><a id="arsip" href="/arsip">Arsip video</a></div>
-<p id="note"><span id="clock"></span>Data BTC/USDT perpetual. Menjelaskan yang sedang terjadi, bukan prediksi atau saran finansial.</p>
+<p id="note"><span id="clock"></span>Bukan saran finansial</p>
 <div id="tabs"><button id="t-price">Harga</button><button id="t-event">Kejadian</button><button id="t-ind">Indikator</button></div>
 <div id="panes"><div id="p-price" class="four"><button id="m-up">Naik</button><button id="m-down">Turun</button><button id="m-flat">Diam</button><button id="m-auto">Auto</button></div>
 <div id="p-event"><button id="sliq" class="g">Short terlikuidasi</button><button id="lliq" class="r">Long terlikuidasi</button><button id="bull" class="g">Naik tajam</button><button id="bear" class="r">Turun tajam</button><button id="wing" class="b">Whale beli</button></div>
@@ -598,7 +598,7 @@ let uiT=0,hT=0;
 function panel(dt){
   if(!TEST&&!L.ready)return;
   hT+=dt;if(hT>(TEST?.35:60)){hT=0;hist.push(price);if(hist.length>160)hist.shift()}
-  uiT+=dt;if(uiT<.12)return;uiT=0;hud();{const h=wib(),t='Pemandangan mengikuti waktu WIB ('+String(h|0).padStart(2,'0')+'.'+String((h%1)*60|0).padStart(2,'0')+'). ';if($('clock').textContent!==t)$('clock').textContent=t}
+  uiT+=dt;if(uiT<.12)return;uiT=0;hud();{const h=wib(),t=String(h|0).padStart(2,'0')+'.'+String((h%1)*60|0).padStart(2,'0')+' WIB · '+(TEST?'Data simulasi':'Data '+(L.src||'BTC/USDT'))+' · ';if($('clock').textContent!==t)$('clock').textContent=t}
   $('price').textContent='$'+Math.round(price).toLocaleString('en-US');
   const c=(price/open-1)*100;$('chg').textContent=(c>=0?'+':'')+c.toFixed(2)+'%';$('chg').className=c>=0?'up':'down';
   const w=mc.clientWidth,h=mc.clientHeight;mc.width=w*D;mc.height=h*D;mg.setTransform(D,0,0,D,0,0);
