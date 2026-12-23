@@ -35,10 +35,12 @@ main{position:relative;flex:1;min-height:300px;overflow:hidden;background:#3f9be
 #hud div{background:#071229c4;border:1.5px solid #ffffff2e;border-radius:12px;padding:4px 8px 6px;font-size:13px;line-height:1.2;--c:#a9b8d6}
 #hud b{display:block;font-weight:500;color:#c4d0e8}#hud span{font-size:15px;font-weight:800;color:var(--c)}
 #hud i{display:block;height:4px;border-radius:2px;margin-top:3px;background:linear-gradient(var(--c),var(--c)) left/var(--w,50%) 100% no-repeat #ffffff24}
+#news{position:absolute;top:70px;left:10px;right:10px;max-width:460px;margin:0 auto;display:grid;grid-template-columns:1fr auto;gap:1px 10px;padding:7px 12px 8px;border-radius:14px;background:#fffdf6;color:#17151d;text-decoration:none;border-left:6px solid var(--n);box-shadow:0 8px 22px #0009;font-size:14px;line-height:1.22;transform:translateY(-14px) scale(.96);opacity:0;transition:.28s}#news[hidden]{display:none}#news.in{transform:none;opacity:1}#news b{color:var(--n);font-weight:800}#news small{font-size:13px;color:#5c5a66;font-weight:500}#news span{grid-column:1/-1;grid-row:2;font-weight:700;font-size:15px}
+#news.pos{--n:#0a8a47}#news.neg{--n:#cf2a2a}#news.net{--n:#2f63b8}
 #hud .on{border-color:var(--c)}
 #say{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);margin:0;padding:5px 14px;border-radius:14px;white-space:nowrap;overflow:hidden;background:linear-gradient(#10264fee,#071229f2);border:2px solid #3f8cf5;box-shadow:inset 0 1px 0 #ffffff30,0 6px 16px #0008;font-size:14px;line-height:1.35;font-weight:700;text-align:center}
 </style>
-<main><canvas id="stage" role="img" aria-label="Pendaki naik dan turun tangga mengikuti harga Bitcoin"></canvas><p id="say" aria-live="polite">Pendaki sedang bersiap…</p><div id="hud"><div data-k="cvd"><b>CVD</b><span></span><i></i></div><div data-k="volume"><b>Volume</b><span></span><i></i></div><div data-k="oi"><b>OI</b><span></span><i></i></div><div data-k="funding"><b>Funding</b><span></span><i></i></div></div></main>
+<main><canvas id="stage" role="img" aria-label="Pendaki naik dan turun tangga mengikuti harga Bitcoin"></canvas><p id="say" aria-live="polite">Pendaki sedang bersiap…</p><a id="news" target="_blank" rel="noopener noreferrer" hidden><b></b><span></span><small></small></a><div id="hud"><div data-k="cvd"><b>CVD</b><span></span><i></i></div><div data-k="volume"><b>Volume</b><span></span><i></i></div><div data-k="oi"><b>OI</b><span></span><i></i></div><div data-k="funding"><b>Funding</b><span></span><i></i></div></div></main>
 <style>
 footer{padding:8px 12px 12px;display:grid;gap:8px;width:100%;max-width:760px;margin:0 auto}
 #mini{width:100%;height:52px;display:block}
@@ -49,7 +51,7 @@ button[aria-pressed=true]{background:linear-gradient(#ffc02e,#f79400);border-col
 #tabs button{min-height:38px;border:0;box-shadow:none;background:none;color:var(--dim)}#tabs button[aria-pressed=true]{background:#24427c;color:#fff}
 #panes{min-height:100px}#panes>div{display:grid;gap:8px}#panes>div[hidden]{display:none}#panes button{font-size:15px;line-height:1.1;padding:2px 4px}
 .four{grid-template-columns:repeat(4,minmax(0,1fr))}#p-price button{min-height:100px}
-#p-event{grid-template-columns:repeat(6,minmax(0,1fr))}#p-event button{grid-column:span 2}#p-event button:nth-child(-n+2){grid-column:span 3}
+#p-event{grid-template-columns:repeat(6,minmax(0,1fr))}#p-event button{grid-column:span 2}#p-event button:nth-child(-n+2){grid-column:span 3}#p-event button{min-height:42px}
 .g{background:linear-gradient(#25b866,#0b7a3f);border-color:#6df0a5}.r{background:linear-gradient(#ef4b48,#a3161f);border-color:#ff9c94}.b{background:linear-gradient(#1c86ff,#0849cf);border-color:#63b4ff}
 button:active{transform:translateY(1px);filter:brightness(1.15)}
 </style>
@@ -58,7 +60,7 @@ button:active{transform:translateY(1px);filter:brightness(1.15)}
 <p id="note"><span id="clock"></span>Bukan saran finansial</p>
 <div id="tabs"><button id="t-price">Harga</button><button id="t-event">Kejadian</button><button id="t-ind">Indikator</button></div>
 <div id="panes"><div id="p-price" class="four"><button id="m-up">Naik</button><button id="m-down">Turun</button><button id="m-flat">Diam</button><button id="m-auto">Auto</button></div>
-<div id="p-event"><button id="sliq" class="g">Short terlikuidasi</button><button id="lliq" class="r">Long terlikuidasi</button><button id="bull" class="g">Naik tajam</button><button id="bear" class="r">Turun tajam</button><button id="wing" class="b">Whale beli</button></div>
+<div id="p-event"><button id="sliq" class="g">Short terlikuidasi</button><button id="lliq" class="r">Long terlikuidasi</button><button id="bull" class="g">Naik tajam</button><button id="bear" class="r">Turun tajam</button><button id="wing" class="b">Whale beli</button><button id="n-pos" class="g">Berita positif</button><button id="n-neg" class="r">Berita negatif</button><button id="n-net">Berita netral</button></div>
 <div id="p-ind" class="four"><button data-f="cvd:1">CVD beli</button><button data-f="volume:1">Volume tinggi</button><button data-f="oi:1">OI tinggi</button><button data-f="funding:1">Funding tinggi</button><button data-f="cvd:-1">CVD jual</button><button data-f="volume:0">Volume sepi</button><button data-f="oi:0">OI rendah</button><button data-f="funding:-1">Funding minus</button></div></div></footer>
 <dialog id="pilih" aria-label="Pilih karakter"><form method="dialog"><h2>Siapa yang menemani hari ini?</h2><div id="kartu"></div><button>Tutup</button></form></dialog>
 <script>
@@ -188,7 +190,7 @@ $('wing').onclick=()=>triggerEvent('WHALE_BUY',{usd:2e6});
 const SIT_AFTER=4;               // detik tanpa langkah baru sebelum duduk
 let sit=0, idle=0;
 function sitStep(dt){            // true = sedang bangun, langkah berikutnya ditahan sebentar
-  const busy=moving||ride||hop, need=busy||call||hopQ||wingT>0||Math.abs(price-cur)>=STEP_USD;
+  const busy=moving||ride||hop, need=busy||call||hopQ||wingT>0||(nw&&nw.q.s==='pos'&&nw.t>1&&nw.t<6)||Math.abs(price-cur)>=STEP_USD;
   idle=need?0:idle+dt;
   if(!need){if(idle>SIT_AFTER)sit=Math.min(1,sit+dt/.8);return false}
   if(sit>0){sit=Math.max(0,sit-dt/(call||hopQ?.18:.42));return sit>0&&!busy}
@@ -566,13 +568,13 @@ function rain(){const a=ride&&ride.k.dir<0?clamp(ride.t*2+(ride.ph!=='in'?1:0),0
   const f=ride.ph==='in'?Math.max(0,1-Math.abs(ride.t-.3)*9):0;if(f>0){g.fillStyle='rgba(225,235,255,'+(.32*f).toFixed(3)+')';g.fillRect(0,0,W,Ht)}}
 function streaks(){const k=clamp(ride.v/7,0,1);g.lineCap='round';for(let n=0;n<11;n++){const a=(T*(1.6+rnd(n)*1.4)+rnd(n*7))%1,x=ride.x+1300-a*3000,y=ride.y-120-rnd(n*3)*1150+(x-ride.x)*Math.tan(ride.r);g.strokeStyle='rgba(255,255,255,'+(.42*k*Math.sin(a*Math.PI)).toFixed(3)+')';g.lineWidth=9;g.beginPath();g.moveTo(x,y);g.lineTo(x+(260+rnd(n)*260)*Math.cos(ride.r),y+(260+rnd(n)*260)*Math.sin(ride.r));g.stroke()}g.lineCap='butt'}
 function frame(dt){
-  let o=pose();const riding=ride?ride.u:0;if(ride&&ride.y!==null)o=mounted(o);else if(hop)o=hopPose();else if(sit>0)o=seated(o);
+  let o=pose();const riding=ride?ride.u:0;if(ride&&ride.y!==null)o=mounted(o);else if(hop)o=hopPose();else if(sit>0)o=seated(o);o=cheer(o);
   zoom=mix(zoom,ride&&ride.ph!=='out'?1:hop?.55:0,1-Math.exp(-dt*4));
   // panggung: pendaki sekitar 37% tinggi layar
   S=Math.min(Ht*.40,250)/970*mix(ZOOM,ZOOM_RIDE,zoom);
   const tx=o.hx,ty=o.hy+o.lift*.7,k=camX?1-Math.exp(-dt*mix(5,16,riding)):1;camX=mix(camX,tx,k);camY=mix(camY||ty,ty,camY?1-Math.exp(-dt*mix(3.2,9,riding)):1);
   g.setTransform(D,0,0,D,0,0);scenery();
-  shake*=Math.exp(-dt*7);const sh=calm?0:shake*5, m={x:W*mix(.6,.42,zoom)-camX*S+Math.sin(T*61)*sh,y:Ht*(ride?mix(.54,ride.k.dir>0?.52:.46,zoom):mix(.54,.5,zoom))-camY*S+Math.cos(T*53)*sh};
+  shake*=Math.exp(-dt*7);const sh=calm?0:shake*5, m={x:W*mix(.6,.42,zoom)-camX*S+Math.sin(T*61)*sh,y:Ht*(ride?mix(.54,ride.k.dir>0?.52:.46,zoom):mix(.54,.5,zoom))-camY*S+Math.cos(T*53)*sh+nShift};
   g.setTransform(D*S,0,0,D*S,D*m.x,D*m.y);
   stairs();
   // bayangan kaki
@@ -589,7 +591,7 @@ function frame(dt){
     if(q.star)for(let k=0;k<8;k++){const r=k%2?q.r*.3:q.r*(.6+a),t=k*Math.PI/4;g.lineTo(q.x+Math.cos(t)*r,q.y+Math.sin(t)*r)}else{const R=q.r*(1.9-a),f=g.createRadialGradient(q.x,q.y,0,q.x,q.y,R);f.addColorStop(0,q.c+'d0');f.addColorStop(.5,q.c+'70');f.addColorStop(1,q.c+'00');g.fillStyle=f;g.arc(q.x,q.y,R,0,7)}g.fill()}g.globalAlpha=1;
   g.setTransform(D,0,0,D,0,0);
   const amb=mixHex(sky.c[3],'#ffffff',.7);if(amb!=='#ffffff'){g.globalCompositeOperation='multiply';g.fillStyle=amb;g.fillRect(0,0,W,Ht);g.globalCompositeOperation='source-over'}
-  wind();rain();bubble(o,m);
+  wind();rain();newsDraw(o,m);bubble(o,m);
   const f=g.createLinearGradient(0,Ht*.72,0,Ht);f.addColorStop(0,'#07122900');f.addColorStop(1,'#071229cc');g.fillStyle=f;g.fillRect(0,Ht*.72,W,Ht*.28);
 }
 
@@ -642,7 +644,7 @@ async function startLive(){
   START=lv*STEP_USD;H=hs.map(q=>q-lv);B=H.map(()=>[-9,.2]);base=0;i=H.length-1;cur=START;price=c[c.length-1];
   hist=c.slice(-160);camX=camY=0;$('unit').textContent='1 tangga = $'+STEP_USD;
   L.ready=true;L.t0=Date.now();connect(0);
-  setInterval(()=>{if(!document.hidden)relearn()},60000);setInterval(poll,2000);
+  setInterval(()=>{if(!document.hidden)relearn()},60000);setInterval(poll,2000);nwNext=T+6;pullNews();setInterval(pullNews,60000);
 }
 async function relearn(){const s=L.src;try{const d=await getInit(s);if(s===L.src)learn(d);return true}catch(e){return false}}
 async function newSrc(n){ // pindah bursa: ukur ulang kebiasaannya
@@ -773,6 +775,7 @@ const KATA={
   banteng:['YIHAAA!','Pegangan yang kuat!','Lari, Teng, lari!'],beruang:['Waduh, waduh, waduh!','Beruang, pelan sedikit!','Aku mau turun!'],
   pegas:['WUUUSH!','Aku terbang!'],patah:['Eh, tangganya!','AAAA!'],sayap:['Aku punya sayap!','Terima kasih, Paus!'],
   beli:['Anginnya mendorongku!'],jual:['Anginnya kencang sekali!'],ramai:['Tenagaku penuh!'],sepi:['Ngantuk…','Ke mana semua orang?'],oi:['Kok tangganya goyang?','Aku merasa tidak enak…'],berat:['Ranselku berat sekali!'],ringan:['Wah, ranselku ringan!'],
+  pos:['Kabar baik!','Hore, ada kabar bagus!'],neg:['Wah, kabar buruk…','Semoga cepat reda.'],net:['Oh, begitu ya.','Hmm, menarik.'],
   malam:['Bintangnya banyak sekali.','Belum tidur juga?'],subuh:['Selamat pagi!','Matahari sebentar lagi terbit.']},
  boncos:{
   duduk:['Ada yang mau traktir kopi?','Dulu aku sultan. Tiga menit.','Ini cuma floating loss, kok.','Jangan bilang istriku, ya.','Aku tidak rugi. Belum dijual.','Koin receh juga boleh…'],
@@ -781,6 +784,7 @@ const KATA={
   banteng:['AKU KAYA LAGI!','Kenapa kemarin aku jual?!','Ibu, aku berhasil!'],beruang:['BONCOS LAGI!','Tabungankuuu!','Sudah kuduga!'],
   pegas:['Terbang tanpa leverage!','Siapa yang short tadi?'],patah:['Itu posisiku!','Leverage 100x-ku!'],sayap:['Paus, adopsi aku!','Makasih, Bos Paus!'],
   beli:['Teruskan, orang baik!'],jual:['Siapa yang jual terus?!'],ramai:['Ramai! Ada pembagian koin?'],sepi:['Sepi, seperti dompetku.','Semua orang ke mana?'],oi:['Goyang begini, firasatku buruk.'],berat:['Berat, seperti cicilanku.'],ringan:['Ringan, seperti saldoku.'],
+  pos:['Akhirnya kabar baik!','Aku mau peluk wartawannya!'],neg:['Hidupku sudah cukup berat…','Kok beritanya begini terus?'],net:['Jadi… ini bagus atau jelek?','Aku baca judulnya saja.'],
   malam:['Tidur? Chart dulu.','Bulan, kapan aku ke sana?'],subuh:['Pagi. Masih boncos.','Sarapan? Lihat harga dulu.']}};
 let bub=null,bubNext=5,bubLast='',bubEv='';
 function speak(k){const a=(KATA[ch.id]||KATA.pendaki)[k];if(!a)return;let t;do t=a[Math.random()*a.length|0];while(a.length>1&&t===bubLast);bubLast=t;bub={t,k,a:0,end:T+(k==='pegas'||k==='patah'?2:3.6)};bubNext=T+(TEST?6:10)+Math.random()*10}
@@ -796,14 +800,66 @@ function bubbleStep(dt){
 }
 function bubble(o,m){ // digambar dalam ukuran layar supaya teksnya selalu terbaca
   if(!bub||bub.a<=0||(KLIP&&kt<KT.pre+.2))return;
-  const px=m.x+(o.hx+10)*S,py=m.y+(o.hy-(ch.id==='boncos'?600:560))*S,top=KLIP?146:76,z=calm?1:1-(1-bub.a)**3*.5;
+  const px=m.x+(o.hx+10)*S,py=m.y+(o.hy-(ch.id==='boncos'?600:560))*S,top=KLIP?146:nw&&nw.card?142:76,z=calm?1:1-(1-bub.a)**3*.5;
   g.font='700 15px "Baloo 2",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
   const w0=[];let l='';for(const q of bub.t.split(' ')){const n=l?l+' '+q:q;if(l&&g.measureText(n).width>150){w0.push(l);l=q}else l=n}w0.push(l);
-  const w=Math.max(...w0.map(t=>g.measureText(t).width))+26,h=w0.length*18+14,x=clamp(px-w*.55,10,W-w-10),y=Math.max(top,py-h-13),tx=clamp(px,x+20,x+w-20);
+  const w=Math.max(...w0.map(t=>g.measureText(t).width))+26,h=w0.length*18+14,side=nw&&nw.q.s==='neg'&&nw.card, x=side?clamp(px-w-40,8,W-w-8):clamp(px-w*.55,10,W-w-10),y=side?Math.max(top,py+4):Math.max(top,py-h-13),tx=side?x+w-22:clamp(px,x+20,x+w-20);
   g.save();g.globalAlpha=bub.a;g.translate(tx,y+h+11);g.scale(z,z);g.translate(-tx,-(y+h+11));
   g.lineJoin='round';g.beginPath();g.roundRect(x,y,w,h,15);g.moveTo(tx-9,y+h-1);g.lineTo(tx+1,y+h+11);g.lineTo(tx+8,y+h-1);g.strokeStyle='#17151d';g.lineWidth=5;g.stroke();g.fillStyle='#fff';g.fill();
   g.fillRect(tx-7,y+h-4,14,5);g.fillStyle='#17151d';w0.forEach((t,n)=>g.fillText(t,x+w/2,y+7+9+n*18+1));g.restore();
 }
+
+/* ============ BERITA ============ */
+const NEWS_SEC=10, NEWS_GAP=50;            // lama tampil dan jeda antarberita (detik)
+let nShift=0, nw=null, nq=[], nwNext=0, nSeen=0;try{nSeen=+localStorage.getItem('berita')||0}catch(e){}
+const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'baru saja':m<60?m+' menit lalu':Math.round(m/60)+' jam lalu'};
+function showNews(q){nw={q,t:0,card:0,said:0};nwNext=T+NEWS_SEC+NEWS_GAP}
+async function pullNews(){
+  if(document.hidden||KLIP)return;
+  try{const z=await fetch('/api/news',{cache:'no-store'});if(!z.ok)return;const l=(await z.json()).list||[],first=!pullNews.ok;pullNews.ok=1;
+    let add=l.filter(q=>q.id>nSeen&&!nq.some(w=>w.id===q.id)&&!(nw&&nw.q.id===q.id)).slice(0,3).reverse();
+    if(first&&!add.length&&l.length)add=[l[0]];                     // pengunjung yang kembali tetap melihat berita terbaru
+    nq=nq.concat(add).slice(-3)}catch(e){}
+}
+function newsStep(dt){
+  nShift=mix(nShift,nw&&nw.t>.6&&nw.t<NEWS_SEC-.5?(nw.q.s==='neg'?74:58):0,1-Math.exp(-dt*4));
+  if(!nw){if(nq.length&&T>nwNext&&!ride&&!hop&&!call&&!hopQ&&wingT<=0){const q=nq.shift();showNews(q);if(q.id>nSeen){nSeen=q.id;try{localStorage.setItem('berita',nSeen)}catch(e){}}}return}
+  nw.t+=dt;const e=$('news'),q=nw.q;
+  if(nw.t>1.5&&!nw.card){nw.card=1;const L3={pos:'▲ Berita positif',neg:'▼ Berita negatif',net:'● Berita netral'};
+    e.className=q.s;e.children[0].textContent=L3[q.s];e.children[1].textContent=q.j;e.children[2].textContent=q.src+' · '+(q.t?ago(q.t):'contoh');
+    if(/^https:\/\//.test(q.u||''))e.href=q.u;else e.removeAttribute('href');e.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add('in')))}
+  if(nw.t>2&&!nw.said){nw.said=1;if(!ride&&!hop){speak(q.s);bub.end=T+4}}
+  if(nw.t>NEWS_SEC-.4)e.classList.remove('in');
+  if(nw.t>NEWS_SEC){e.hidden=true;nw=null}
+}
+const nPow=()=>nw?clamp((nw.t-1.5)/.5,0,1)*clamp((NEWS_SEC-nw.t)/1.2,0,1):0;
+function cheer(o){ // lompat gembira saat berita positif
+  if(!nw||nw.q.s!=='pos'||calm||moving||ride||hop||sit>.05||nw.t<1.7||nw.t>4.6)return o;
+  const j=Math.abs(Math.sin((nw.t-1.7)*Math.PI*1.03)),u=j*120;return{...o,hy:o.hy-u,near:{...o.near,y:o.near.y-u,r:.15*j},far:{...o.far,y:o.far.y-u,r:-.1*j},air:j};
+}
+function newsDraw(o,m){
+  if(!nw)return;const s=nw.q.s,a=nPow(),hx=m.x+(o.hx+10)*S,hy=m.y+(o.hy-620)*S,col={pos:'#2fd17e',neg:'#ff5a57',net:'#6fb2ff'}[s];
+  // pesawat kertas pengantar berita
+  if(nw.t<1.75){const q=ease(clamp(nw.t/1.6,0,1)),P=t=>[mix(-50,W*.5,t),mix(Ht*.5,96,t)-Math.sin(t*Math.PI)*46+Math.sin(t*9)*8],[x,y]=P(q),[x2,y2]=P(Math.min(1,q+.02)),r=Math.atan2(y2-y,x2-x||1);
+    g.lineCap='round';g.strokeStyle=col;for(let k=1;k<14;k++){const t=q-k*.022;if(t<0)break;const [ax,ay]=P(t),[bx,by]=P(t+.011);g.globalAlpha=(1-k/14)*.8;g.lineWidth=4-k*.2;g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}g.globalAlpha=clamp((1.75-nw.t)/.2,0,1);g.lineCap='butt';
+    g.save();g.translate(x,y);g.rotate(r);const tri=(c,...p)=>{g.fillStyle=c;g.beginPath();p.forEach((v,n)=>n?g.lineTo(...v):g.moveTo(...v));g.closePath();g.fill();g.strokeStyle='#17151d';g.lineWidth=1.6;g.lineJoin='round';g.stroke()};
+    tri('#c9d3e6',[26,0],[-20,-15],[-10,0]);tri('#ffffff',[26,0],[-20,-15],[-13,3]);tri('#e3e9f5',[26,0],[-13,3],[-20,15]);tri(col,[26,0],[-13,3],[-9,12]);g.restore();g.globalAlpha=1}
+  if(a<=0)return;
+  if(s==='pos'){ // sinar emas dan konfeti
+    g.globalCompositeOperation='lighter';for(let k=0;k<9;k++){const t=-.95+k*.24+Math.sin(T*.4)*.06,l=Ht*1.1;const f=g.createRadialGradient(W*.5,-30,20,W*.5,-30,l);f.addColorStop(0,'rgba(255,220,120,'+(.3*a).toFixed(3)+')');f.addColorStop(1,'rgba(255,200,80,0)');g.fillStyle=f;g.beginPath();g.moveTo(W*.5,-30);g.lineTo(W*.5+Math.sin(t-.05)*l,-30+Math.cos(t-.05)*l);g.lineTo(W*.5+Math.sin(t+.05)*l,-30+Math.cos(t+.05)*l);g.fill()}g.globalCompositeOperation='source-over';
+    if(!calm)for(let k=0;k<54;k++){const t=(T*(.2+rnd(k)*.16)+rnd(k*3))%1,x=rnd(k*7)*W+Math.sin(T*2+k)*16,y=t*(Ht+30)-15;g.save();g.translate(x,y);g.rotate(T*3+k);g.scale(1,Math.cos(T*5+k));g.globalAlpha=a;g.fillStyle=['#ffc043','#4be38a','#6fb2ff','#ff7a9c','#fff'][k%5];g.fillRect(-4,-2.5,8,5);g.restore()}g.globalAlpha=1;
+  }else if(s==='neg'){ // awan badai kecil di atas kepala
+    g.fillStyle='rgba(5,9,26,'+(.3*a).toFixed(3)+')';g.fillRect(0,0,W,Ht);
+    const cy=Math.max(172,hy-14),w=150,fl=calm?0:Math.max(0,Math.sin(nw.t*7.3)*Math.sin(nw.t*2.9)-.72)*3.4;
+    if(!calm){g.strokeStyle='rgba(170,205,255,'+(.75*a).toFixed(3)+')';g.lineWidth=1.8;g.beginPath();for(let k=0;k<26;k++){const t=(T*(1.7+rnd(k)*.7)+rnd(k*5))%1,x=hx-58+rnd(k*9)*116,y=cy+14+t*(Ht*.3);g.moveTo(x,y);g.lineTo(x-3,y+11)}g.stroke()}
+    if(fl>.12){g.strokeStyle='#fff3b0';g.lineWidth=3.5;g.lineJoin='round';g.globalAlpha=Math.min(1,fl)*a;g.beginPath();g.moveTo(hx+34,cy+12);g.lineTo(hx+50,cy+44);g.lineTo(hx+38,cy+46);g.lineTo(hx+58,cy+88);g.stroke();g.globalAlpha=1;g.fillStyle='rgba(230,238,255,'+(.13*fl*a).toFixed(3)+')';g.fillRect(0,0,W,Ht)}
+    if(IMG.awan.naturalWidth){storm.width0||dark();g.globalAlpha=a;g.drawImage(storm,hx-w/2+Math.sin(T*1.1)*5,cy-50,w,w/2);g.globalAlpha=1}
+  }else if(!calm){ // lembar koran beterbangan
+    for(let k=0;k<9;k++){const t=(T*(.09+rnd(k)*.05)+rnd(k*3))%1,x=rnd(k*7)*W+Math.sin(T*1.1+k*2)*42,y=t*(Ht+60)-30;g.save();g.translate(x,y);g.rotate(Math.sin(T*1.3+k)*.6);g.scale(1,.55+.45*Math.cos(T*1.7+k));g.globalAlpha=a*.95;g.fillStyle='#f3efe2';g.fillRect(-13,-17,26,34);g.fillStyle='#3b3a44';g.fillRect(-10,-14,20,4);g.fillStyle='#8f8c86';for(let n=0;n<5;n++)g.fillRect(-10,-6+n*4,n%2?8:20,1.6);g.restore()}g.globalAlpha=1}
+}
+const storm=document.createElement('canvas');
+function dark(){const q=IMG.awan,w=q.naturalWidth/3,h=q.naturalHeight;storm.width=w;storm.height=h;const x=storm.getContext('2d');x.drawImage(q,0,0,w,h,0,0,w,h);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(30,34,58,.74)';x.fillRect(0,0,w,h);storm.width0=1}
+if(TEST)for(const [k,j] of [['pos','Dana ETF Bitcoin masuk deras'],['neg','Bursa besar hentikan penarikan'],['net','Bank sentral tahan suku bunga']])$('n-'+k).onclick=()=>{$('news').hidden=true;$('news').classList.remove('in');showNews({id:0,s:k,j:'Contoh: '+j,src:'Simulasi'})};
 
 /* ============ PILIH KARAKTER ============ */
 const dlg=$('pilih');
@@ -817,7 +873,7 @@ if(TEST)window.__card=()=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,
 /* ============ JALAN ============ */
 function size(){if(KLIP){W=390;Ht=390*16/9;const w=devicePixelRatio>=2.5?1080:720;D=w/390;if(cv.width!==w){cv.width=w;cv.height=w*16/9}return}
   D=Math.min(devicePixelRatio||1,2.5);W=cv.clientWidth;Ht=cv.clientHeight;cv.width=W*D;cv.height=Ht*D}
-function tick(dt){T+=dt;if(TEST)simulate(dt);else if(KLIP)klipTick(dt);else liveTick(dt);effects(dt);step(dt);bubbleStep(dt);frame(dt);if(KLIP)klipOverlay();else panel(dt)}
+function tick(dt){T+=dt;if(TEST)simulate(dt);else if(KLIP)klipTick(dt);else liveTick(dt);effects(dt);step(dt);if(!KLIP)newsStep(dt);bubbleStep(dt);frame(dt);if(KLIP)klipOverlay();else panel(dt)}
 if(TEST)window.__tick=tick;window.__state=()=>({ride:ride&&{kind:ride.kind,ph:ride.ph,x:ride.x,u:ride.u,free:ride.free},left:ride&&(ride.x-700-camX)*S+W*mix(.6,.42,zoom),call,sit,moving,hop:hop&&{kind:hop.kind,t:hop.t,go:hop.go},hopQ,i,n:H.length,fx,live:TEST?0:{src:L.src,ind:{...ind},t:{...L.t},sig:L.sig,step:STEP_USD,oi:L.oiNow,fr:L.fr},gap:(price-cur)/STEP_USD});
 const ro=new ResizeObserver(()=>{size();if(art.complete)frame(0)});ro.observe(cv);size();
 if(TEST){setMode('auto');nextT=4;drift=75;$('stat').textContent='Data simulasi';$('unit').textContent='1 tangga = $50'}else if(KLIP){document.body.className='live klip'}else{document.body.className='live';startLive()}
