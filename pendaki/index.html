@@ -48,7 +48,7 @@ button[aria-pressed=true]{background:linear-gradient(#ffc02e,#f79400);border-col
 .g{background:linear-gradient(#25b866,#0b7a3f);border-color:#6df0a5}.r{background:linear-gradient(#ef4b48,#a3161f);border-color:#ff9c94}.b{background:linear-gradient(#1c86ff,#0849cf);border-color:#63b4ff}
 button:active{transform:translateY(1px);filter:brightness(1.15)}
 </style>
-<footer><canvas id="mini" role="img" aria-label="Garis harga simulasi"></canvas>
+<footer><canvas id="mini" role="img" aria-label="Garis harga"></canvas>
 <p id="note">Data BTC/USDT perpetual. Menjelaskan yang sedang terjadi, bukan prediksi atau saran finansial.</p>
 <div id="tabs"><button id="t-price">Harga</button><button id="t-event">Kejadian</button><button id="t-ind">Indikator</button></div>
 <div id="panes"><div id="p-price" class="four"><button id="m-up">Naik</button><button id="m-down">Turun</button><button id="m-flat">Diam</button><button id="m-auto">Auto</button></div>
@@ -70,8 +70,9 @@ const rnd=i=>{const s=Math.sin(i*127.1+11.7)*43758.5453;return s-Math.floor(s)};
 /* ============ KARAKTER: potongan gambar + titik sendi ============ */
 // [x,y,w,h di atlas, x,y,w,h di gambar asli]
 const AT={"head": [0, 0, 236, 206, 110, 8, 381, 332], "torso": [240, 0, 168, 208, 649, 16, 271, 336], "pack": [412, 0, 192, 197, 1103, 26, 309, 317], "upper": [608, 0, 101, 110, 109, 373, 163, 177], "fore": [0, 212, 140, 100, 94, 591, 225, 161], "thigh": [144, 212, 110, 152, 708, 563, 177, 245], "calf": [258, 212, 82, 139, 1149, 570, 132, 224], "shoe": [344, 212, 137, 97, 785, 830, 221, 157], "wing": [485, 212, 167, 143, 70, 765, 270, 230], "collar": [0, 368, 160, 76, 649, 49, 258, 122]};
-const art=new Image();art.src='pendaki.webp';
-const IMG={};for(const k of['batu','awan','gunung','hutan1','hutan2','rumput','banteng','beruang']){IMG[k]=new Image();IMG[k].src=k+'.webp'}
+const loadImg=u=>{const q=new Image();let n=0;q.onerror=()=>{if(n++<6)setTimeout(()=>q.src=u+'?r='+n,400*n)};q.src=u;return q};
+const art=loadImg('pendaki.webp');
+const IMG={};for(const k of['batu','awan','gunung','hutan1','hutan2','rumput','banteng','beruang']){IMG[k]=loadImg(k+'.webp')}
 let sheet=art; // lembar yang dipakai: normal atau versi gelap untuk sisi jauh
 const shade=document.createElement('canvas');
 function makeShade(){shade.width=art.naturalWidth;shade.height=art.naturalHeight;const x=shade.getContext('2d');x.drawImage(art,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='#0b1020';x.globalAlpha=.3;x.fillRect(0,0,shade.width,shade.height)}
@@ -511,11 +512,16 @@ const L={ready:false,src:'',last:0,ws:null,tr:[],liq:[],vols:[],dels:[],sig:0,oi
 const rank=(a,x)=>{if(!a.length)return .5;let n=0;for(const q of a)if(q<x)n++;return n/a.length};
 const lerpT=(x,a,b)=>{for(let k=1;k<a.length;k++)if(x<=a[k])return mix(b[k-1],b[k],(x-a[k-1])/(a[k]-a[k-1]));return b[b.length-1]};
 function status(t,c){const e=$('stat');if(e.textContent!==t){e.textContent=t;e.className=c}}
-async function getInit(){const q=await fetch('/api/init',{cache:'no-store'});if(!q.ok)throw 0;const d=await q.json();if(!d.k||d.k.length<60)throw 0;return d}
+const okd=d=>{if(!d.k||d.k.length<60)throw 0;return d};
+async function getInit(src){ // kebiasaan harus dari bursa yang sama dengan aliran transaksinya
+  if(src==='Binance'){const B='https://fapi.binance.com',q='symbol=BTCUSDT',J=async u=>{const z=await fetch(B+u);if(!z.ok)throw 0;return z.json()};
+    const [k,oh,on,f,d]=await Promise.all([J('/fapi/v1/klines?'+q+'&interval=1m&limit=480'),J('/futures/data/openInterestHist?'+q+'&period=15m&limit=480').catch(()=>null),J('/fapi/v1/openInterest?'+q),J('/fapi/v1/premiumIndex?'+q),J('/fapi/v1/ticker/24hr?'+q)]);
+    return okd({k:k.map(x=>[+x[0],+x[1],+x[2],+x[3],+x[4],+x[7],+x[10]]),oi:oh?oh.map(x=>+x.sumOpenInterest):[],oiNow:+on.openInterest,fr:+f.lastFundingRate,open24:+d.openPrice})}
+  const z=await fetch('/api/init?src='+(src||'bybit').toLowerCase());if(!z.ok)throw 0;return okd(await z.json())}
 function learn(d){ // kebiasaan BTC beberapa jam terakhir
   const k=d.k.slice(0,-1);L.vols=k.map(q=>q[5]);const ds=k.filter(q=>q[6]!=null).map(q=>Math.abs(2*q[6]-q[5]));L.dels=ds.length>50?ds:k.map(q=>q[5]*.16*(.2+1.6*rnd(q[0]/6e4)));
   const dif=[];for(let n=1;n<k.length;n++)dif.push(k[n][4]-k[n-1][4]);L.sig=Math.sqrt(dif.reduce((a,b)=>a+b*b,0)/dif.length);
-  L.oi=d.oi;L.oiNow=d.oiNow||d.oi[d.oi.length-1];L.fr=d.fr;open=d.open24;
+  L.known=1;L.oi=d.oi;L.oiNow=d.oiNow||d.oi[d.oi.length-1];L.fr=d.fr;open=d.open24;
 }
 async function startLive(){
   let d;for(let n=0;;n++){try{d=await getInit();break}catch(e){status('Mencoba lagi…','off');await new Promise(q=>setTimeout(q,Math.min(15000,1500*(n+1))))}}
@@ -528,13 +534,25 @@ async function startLive(){
   hs=hs.slice(-60);while(hs.length<8)hs.unshift(hs[0]);
   START=lv*STEP_USD;H=hs.map(q=>q-lv);B=H.map(()=>[-9,.2]);base=0;i=H.length-1;cur=START;price=c[c.length-1];
   hist=c.slice(-160);camX=camY=0;$('unit').textContent='1 tangga = $'+STEP_USD;
-  L.ready=true;connect(0);
-  setInterval(async()=>{if(!document.hidden)try{learn(await getInit())}catch(e){}},60000);
+  L.ready=true;L.t0=Date.now();connect(0);
+  setInterval(()=>{if(!document.hidden)relearn()},60000);setInterval(poll,2000);
 }
-// ---- sambungan bursa: Binance dulu, OKX sebagai cadangan ----
+async function relearn(){const s=L.src;try{const d=await getInit(s);if(s===L.src)learn(d);return true}catch(e){return false}}
+async function newSrc(n){ // pindah bursa: ukur ulang kebiasaannya
+  if(L.src===n)return true;L.src=n;L.secs=[];L.wh=null;L.known=0;for(let k=0;k<3;k++){if(await relearn())return true;if(L.src!==n)return true;await new Promise(z=>setTimeout(z,1500))}return false}
+// ---- cadangan terakhir: ambil transaksi Bybit lewat server kita, tiap 2 detik ----
+let polling=false,pollT=0,pseq=0;
+async function poll(){
+  if(document.hidden||polling||(L.wsAt&&Date.now()-L.wsAt<9000)||Date.now()-L.t0<5000)return;polling=true;
+  try{const z=await fetch('/api/poll');if(z.ok){const d=await z.json();if(d.t&&d.t.length&&!(L.wsAt&&Date.now()-L.wsAt<9000)){newSrc('Bybit');
+    const p0=pseq;for(const q of d.t)if(q[3]>p0){if(p0&&q[0]>Date.now()-20000)trade(q[1],q[2]*q[1],!!q[4]);pseq=Math.max(pseq,q[3])}
+    L.last=Date.now()}}}catch(e){}polling=false}
+// ---- sambungan bursa: Binance, lalu Bybit, lalu OKX ----
 const SRC=[
  {n:'Binance',u:'wss://fstream.binance.com/market/stream?streams=btcusdt@aggTrade/btcusdt@markPrice@1s/btcusdt@forceOrder',
   m(o){const d=o.data;if(!d)return;if(d.e==='aggTrade')trade(+d.p,+d.p*+d.q,!d.m,d.T);else if(d.e==='markPriceUpdate')L.fr=+d.r;else if(d.e==='forceOrder'){const q=d.o;liqd(q.S==='BUY'?1:-1,+q.ap*+(q.z>0?q.z:q.q))}}},
+ {n:'Bybit',u:'wss://stream.bybit.com/v5/public/linear',ping:'{"op":"ping"}',o:w=>w.send(JSON.stringify({op:'subscribe',args:['publicTrade.BTCUSDT','allLiquidation.BTCUSDT']})),
+  m(o){if(!o.topic)return;for(const d of o.data||[]){if(o.topic[0]==='p')trade(+d.p,+d.p*+d.v,d.S==='Buy',d.T);else liqd(d.S==='Sell'?1:-1,+d.p*+d.v)}}}, // S = sisi posisi: Buy = long
  {n:'OKX',u:'wss://ws.okx.com:8443/ws/v5/public',ping:'ping',
   o:w=>w.send(JSON.stringify({op:'subscribe',args:[{channel:'trades',instId:'BTC-USDT-SWAP'},{channel:'funding-rate',instId:'BTC-USDT-SWAP'},{channel:'liquidation-orders',instType:'SWAP'}]})),
   m(o){const c=o.arg&&o.arg.channel;for(const d of o.data||[]){if(c==='trades')trade(+d.px,+d.px*+d.sz*.01,d.side==='buy',+d.ts);else if(c==='funding-rate')L.fr=+d.fundingRate;else if(c==='liquidation-orders'&&d.instId==='BTC-USDT-SWAP')for(const q of d.details||[])liqd(q.side==='buy'?1:-1,+q.bkPx*+q.sz*.01)}}}];
@@ -543,9 +561,9 @@ function connect(n){
   const next=()=>{if(done)return;done=true;clearInterval(iv);try{w.onclose=null;w.close()}catch(e){}setTimeout(()=>connect(ok?n:n+1),ok?800:300)};
   try{w=new WebSocket(c.u)}catch(e){setTimeout(()=>connect(n+1),500);return}
   let pt=0;const iv=setInterval(()=>{if(document.hidden)return;if(c.ping&&Date.now()-pt>20000&&w.readyState===1){pt=Date.now();w.send(c.ping)}
-    if(Date.now()-Math.max(L.wsAt||0,t0)>(ok?12000:7000))next()},1000);
+    if(Date.now()-Math.max(L.wsAt||0,t0)>(ok?12000:5000))next()},1000);
   w.onopen=()=>{if(c.o)c.o(w)};
-  w.onmessage=e=>{if(e.data==='pong')return;let o;try{o=JSON.parse(e.data)}catch(x){return}const b=L.last;c.m(o);if(L.last!==b){L.wsAt=Date.now();if(!ok){ok=true;L.src=c.n}}};
+  w.onmessage=e=>{if(e.data==='pong')return;let o;try{o=JSON.parse(e.data)}catch(x){return}const b=L.last;c.m(o);if(L.last!==b){L.wsAt=Date.now();if(!ok){ok=true;newSrc(c.n).then(g=>{if(!g&&L.src===c.n){ok=false;next()}})}}};
   w.onerror=()=>{};w.onclose=next;
 }
 function trade(p,usd,buy){ // satu transaksi
@@ -570,12 +588,12 @@ function liveTick(dt){
   if(!L.ready)return;
   const age=Date.now()-L.last;
   if(L.last&&age<10000)status('● LIVE '+L.src,'live');else{status(L.last?'Terputus…':'Menghubungkan…',L.last?'off':'');if(L.last&&!ride&&!hop){sayLock=0;say('Sambungan terputus. Sedang menyambung lagi…');sayLock=T+.4}}
-  L.calc+=dt;if(L.calc>.5&&L.secs.length){L.calc=0;
+  L.calc+=dt;if(L.calc>.5&&L.secs.length&&L.known){L.calc=0;
     const s0=Math.floor(Date.now()/1000)-60,w=L.secs.filter(q=>q.s>=s0),span=clamp(Date.now()/1000-w[0]?.s||1,1,60);let b=0,a=0;for(const q of w){b+=q.b;a+=q.a}
     const f=60/Math.max(span,12), vol=(b+a)*f, del=(b-a)*f, rv=rank(L.vols,vol);
     L.t.volume=lerpT(rv,[0,.1,.5,.9,1],[0,.13,.42,.78,1]);
     L.t.cvd=Math.sign(del)*lerpT(rank(L.dels,Math.abs(del)),[0,.5,.85,1],[0,.35,.69,1]);
-    L.t.oi=lerpT(rank(L.oi,L.oiNow),[0,.15,.5,.88,1],[0,.2,.45,.77,1]);
+    L.t.oi=lerpT((L.oi.length?rank(L.oi,L.oiNow):.5),[0,.15,.5,.88,1],[0,.2,.45,.77,1]);
     L.t.funding=L.fr>=0?lerpT(L.fr,[0,.0001,.0003,.0008],[0,.3,.69,1]):-lerpT(-L.fr,[0,.00003,.0001,.0003],[0,.3,.69,1]);
     if(w.length>8){const mv=price-w[0].p;if(Math.abs(mv)>=CFG.moveSigma*L.sig&&!ride&&rest('move',CFG.moveRest))triggerEvent(mv>0?'PUMP':'DUMP',{usd:Math.abs(mv),highVolume:rv>.9})}
   }
@@ -589,6 +607,6 @@ if(TEST)window.__tick=tick;window.__state=()=>({ride:ride&&{kind:ride.kind,ph:ri
 const ro=new ResizeObserver(()=>{size();if(art.complete)frame(0)});ro.observe(cv);size();
 if(TEST){setMode('auto');nextT=4;drift=75;$('stat').textContent='Data simulasi';$('unit').textContent='1 tangga = $50'}else{document.body.className='live';startLive()}
 let t0=0;function loop(t){if(!window.__hold)tick(clamp((t-t0)/1000,0,.05));t0=t;requestAnimationFrame(loop)}
-Promise.all([art,...Object.values(IMG)].map(q=>q.decode().catch(()=>{}))).then(()=>{makeShade();requestAnimationFrame(loop)});
+Promise.race([Promise.all([art,...Object.values(IMG)].map(q=>new Promise(z=>{if(q.complete&&q.naturalWidth)z();else q.addEventListener('load',z,{once:true})}))),new Promise(z=>setTimeout(z,12000))]).then(()=>{if(art.naturalWidth)makeShade();else art.addEventListener('load',makeShade,{once:true});requestAnimationFrame(loop)});
 }
 </script></body></html>
