@@ -1,6 +1,6 @@
 // Pendaki Bitcoin: menyajikan halaman dan data awal (kebiasaan BTC beberapa jam terakhir)
 const REPO = 'https://raw.githubusercontent.com/gotenbitrade-ux/bitrack-claude/__SHA__/pendaki/';
-const FILES = ['awan', 'banteng', 'batu', 'beruang', 'gunung', 'hutan1', 'hutan2', 'pendaki', 'rumput'];
+const FILES = ['awan', 'banteng', 'batu', 'beruang', 'gunung', 'hutan1', 'hutan2', 'pendaki', 'rumput', 'boncos', 'kartu'];
 async function J(u) {
   const r = await fetch(u, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(6000) });
   if (!r.ok) throw new Error(new URL(u).host + ' ' + r.status);
