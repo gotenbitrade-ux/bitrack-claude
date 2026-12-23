@@ -36,7 +36,7 @@ main{position:relative;flex:1;min-height:300px;overflow:hidden;background:#3f9be
 #hud b{display:block;font-weight:500;color:#c4d0e8}#hud span{font-size:15px;font-weight:800;color:var(--c)}
 #hud i{display:block;height:4px;border-radius:2px;margin-top:3px;background:linear-gradient(var(--c),var(--c)) left/var(--w,50%) 100% no-repeat #ffffff24}
 #hud .on{border-color:var(--c)}
-#say{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);margin:0;padding:8px 18px;border-radius:16px;background:linear-gradient(#10264fee,#071229f2);border:2px solid #3f8cf5;box-shadow:inset 0 1px 0 #ffffff30,0 6px 16px #0008;font-size:17px;font-weight:700;text-align:center;text-wrap:balance}
+#say{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);margin:0;padding:5px 14px;border-radius:14px;white-space:nowrap;overflow:hidden;background:linear-gradient(#10264fee,#071229f2);border:2px solid #3f8cf5;box-shadow:inset 0 1px 0 #ffffff30,0 6px 16px #0008;font-size:14px;line-height:1.35;font-weight:700;text-align:center}
 </style>
 <main><canvas id="stage" role="img" aria-label="Pendaki naik dan turun tangga mengikuti harga Bitcoin"></canvas><p id="say" aria-live="polite">Pendaki sedang bersiap…</p><div id="hud"><div data-k="cvd"><b>CVD</b><span></span><i></i></div><div data-k="volume"><b>Volume</b><span></span><i></i></div><div data-k="oi"><b>OI</b><span></span><i></i></div><div data-k="funding"><b>Funding</b><span></span><i></i></div></div></main>
 <style>
@@ -134,14 +134,14 @@ function triggerEvent(type,{usd=2e6,highVolume}={}){
   if(type==='PUMP'||type==='DUMP'){
     const kind=type==='PUMP'?'bull':'bear', n=usd?' $'+Math.round(usd).toLocaleString('id-ID'):'';
     fireNext=highVolume??ind.volume>.6;
-    pumpMsg=kind==='bull'?(fireNext?'Naik tajam'+n+', volume tinggi! Banteng berapi!':'Harga BTC melonjak'+n+'! Pendaki naik banteng!'):'Harga BTC anjlok'+n+'! Pendaki naik beruang!';
+    pumpMsg=kind==='bull'?(fireNext?'Naik tajam'+n+'! Banteng berapi!':'BTC melonjak'+n+'! Pendaki naik banteng!'):'BTC anjlok'+n+'! Pendaki naik beruang!';
     if(ride&&!ride.free&&ride.kind===kind){call=null;say(pumpMsg);if(ride.ph==='out'){ride.ph='run';ride.t=0}if(fireNext&&kind==='bull')ride.fire=true}   // masih di punggungnya: lanjut lari
     else{call=kind;if(!ride)say(pumpMsg)}
   }
   if(type==='SHORT_LIQUIDATION'||type==='LONG_LIQUIDATION'){
     const up=type[0]==='S';hopQ={kind:up?'spring':'break',at:T};
-    sayFor((up?'Short':'Long')+' terlikuidasi '+usdText(usd)+(up?'! Pegas melontarkan pendaki!':'! Tangganya patah!'),3.4)}
-  if(type==='WHALE_BUY'){wingT=6;say('Whale baru membeli '+usdText(usd)+' BTC. Pendaki dapat sayap!')}
+    sayFor((up?'Short':'Long')+' terlikuidasi '+usdText(usd)+(up?'! Pegas melontar!':'! Tangga patah!'),3.4)}
+  if(type==='WHALE_BUY'){wingT=6;say('Whale beli '+usdText(usd)+'. Pendaki dapat sayap!')}
 }
 // cvd -1..1 (jual..beli) | volume 0..1 | oi 0..1 | funding -1..1 (short membayar..long membayar)
 const ind={cvd:0,volume:.4,oi:.4,funding:.1};
@@ -149,9 +149,10 @@ function setIndicators(q){for(const k in q)if(k in ind&&isFinite(q[k]))ind[k]=cl
 window.updatePrice=updatePrice; window.triggerEvent=triggerEvent; window.setIndicators=setIndicators;
 
 let sayLock=0;
-function sayFor(t,sec){sayLock=T+sec;lastSay=t;$('say').textContent=nm(t)}
+function sayFor(t,sec){sayLock=T+sec;lastSay=t;showSay(t)}
+const showSay=t=>{const e=$('say');e.textContent=nm(t);let f=14;e.style.fontSize='';while(f>11&&e.scrollWidth>e.clientWidth+1)e.style.fontSize=(f-=.5)+'px'};
 const usdText=u=>u>=1e6?'$'+(u/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' juta':'$'+Math.round(u/1e3).toLocaleString('id-ID')+' ribu';
-function say(t,soft){if(soft&&T<sayLock)return;if(t!==lastSay){lastSay=t;$('say').textContent=nm(t)}}
+function say(t,soft){if(soft&&T<sayLock)return;if(t!==lastSay){lastSay=t;showSay(t)}}
 
 /* ============ SIMULATOR ============ */
 let mode='auto', drift=60, nextT=0, surge=0, surgeDir=1;      // surge = sisa detik lonjakan simulasi
@@ -228,7 +229,7 @@ function step(dt){
   walk=mix(walk,moving?1:0,1-Math.exp(-dt*7));
   mood=mix(mood,moving?(dirNow>0?1:0):.75,1-Math.exp(-dt*.9));
   wingStep(dt);
-  if(wingT<=0&&!ride&&!call&&!hopQ&&(TEST||KLIP||L.ready))say(moving?(dirNow>0?'Harga naik. Pendaki menaiki tangga!':'Harga turun. Pendaki menuruni tangga.'):sit>.2?'Harga sedang diam. Pendaki duduk istirahat.':walk<.08?'Harga sedang tenang. Pendaki berhenti sebentar.':lastSay,1);
+  if(wingT<=0&&!ride&&!call&&!hopQ&&(TEST||KLIP||L.ready))say(moving?(dirNow>0?'Harga naik. Pendaki menaiki tangga!':'Harga turun. Pendaki menuruni tangga.'):sit>.2?'Harga diam. Pendaki duduk istirahat.':walk<.08?'Harga tenang. Pendaki berhenti sebentar.':lastSay,1);
 }
 
 /* ============ POSE PENDAKI ============ */
@@ -260,7 +261,7 @@ const AT2={"torso": [0, 0, 258, 268, 418, 320, 416, 433], "arm": [261, 0, 192, 1
 const art2=loadImg('boncos.webp'), dark2=document.createElement('canvas');
 let ch=CHARS[0];try{ch=CHARS.find(c=>c.id===localStorage.getItem('karakter'))||ch}catch(e){}
 const nm=t=>ch.id==='pendaki'?t:t.replace(/pendaki/gi,ch.nama);
-function pickChar(id){ch=CHARS.find(c=>c.id===id)||CHARS[0];try{localStorage.setItem('karakter',ch.id)}catch(e){}$('say').textContent=nm(lastSay);if(!calm)burst(camX,camY-140,26,'#ffe27a');bub=null;bubNext=T+1.2}
+function pickChar(id){ch=CHARS.find(c=>c.id===id)||CHARS[0];try{localStorage.setItem('karakter',ch.id)}catch(e){}showSay(lastSay);if(!calm)burst(camX,camY-140,26,'#ffe27a');bub=null;bubNext=T+1.2}
 function part2(k,dark){ATc=AT2;if(dark&&!dark2.width0&&art2.naturalWidth){dark2.width=art2.naturalWidth;dark2.height=art2.naturalHeight;const x=dark2.getContext('2d');x.drawImage(art2,0,0);x.globalCompositeOperation='source-atop';x.globalAlpha=.34;x.fillStyle='#0b1020';x.fillRect(0,0,dark2.width,dark2.height);dark2.width0=1}sheet=dark&&dark2.width0?dark2:art2}
 const part1=()=>{ATc=AT;sheet=art};
 function bone2(k,ax,ay,bx,by,x,y,ang,len){const z=len/Math.hypot(bx-ax,by-ay);pin(k,ax,ay,x,y,ang-Math.atan2(by-ay,bx-ax),z,z)}
@@ -331,10 +332,10 @@ function hiker(o){
 // fx = kekuatan yang tampil di layar. Maksimal 2 kondisi sekaligus supaya tidak ramai.
 const fx={cvd:0,volume:0,oi:0,funding:0}, shown={}, told={}, k0=k=>k in forced;
 const RULE={ // nilai -> kekuatan bertanda, lalu kalimatnya
-  cvd:[v=>v,'Pembeli lebih agresif. Angin mendorong pendaki!','Penjual lebih agresif. Angin menahan pendaki!'],
+  cvd:[v=>v,'Pembeli agresif. Angin mendorong pendaki!','Penjual agresif. Angin menahan pendaki!'],
   volume:[v=>(v-.45)*2.1,'Volume tinggi. Pendaki penuh tenaga!','Volume sepi. Pendaki jadi lesu.'],
-  oi:[v=>Math.max(0,(v-.4)*1.9),'Open interest tinggi. Tangga goyah, awas gerakan besar!',''],
-  funding:[v=>v,'Terlalu banyak yang long. Ransel makin berat!','Funding minus: short yang membayar. Ransel jadi ringan!']};
+  oi:[v=>Math.max(0,(v-.4)*1.9),'OI tinggi. Tangga goyah, awas gerakan besar!',''],
+  funding:[v=>v,'Kebanyakan long. Ransel makin berat!','Funding minus. Ransel jadi ringan!']};
 function effects(dt){
   const a=Object.keys(RULE).map(k=>{const x=RULE[k][0](ind[k]);return{k,x,w:Math.abs(x)+(shown[k]?.18:0)+(k in forced?1:0)}}).sort((p,q)=>q.w-p.w);
   a.forEach((q,n)=>{const on=n<2&&Math.abs(q.x)>(shown[q.k]?.5:.68), sg=Math.sign(q.x);
@@ -414,7 +415,7 @@ const smoothPath=x=>(path(x-90)+path(x-30)+path(x+30)+path(x+90))/4;
 function startRide(kind){
   call=null;const s=pose(),k=BEAST[kind];
   ride={kind,k,fire:kind==='bull'&&(fireNext||ind.volume>.6),t:0,ph:'in',run:0,u:0,a:0,v:7,x0:s.hx-1900,x:s.hx-1900,free:false,fade:1,i0:i,y:null,r:0,g:0};
-  fireNext=false;say(pumpMsg||(kind==='bull'?(ride.fire?'Naik tajam, volume tinggi! Banteng berapi!':'Harga BTC melonjak! Pendaki naik banteng!'):'Harga BTC anjlok! Pendaki naik beruang!'));pumpMsg='';
+  fireNext=false;say(pumpMsg||(kind==='bull'?(ride.fire?'Naik tajam! Banteng berapi!':'BTC melonjak! Pendaki naik banteng!'):'BTC anjlok! Pendaki naik beruang!'));pumpMsg='';
 }
 function rideStep(dt){
   const r=ride;r.t+=dt;
@@ -606,7 +607,7 @@ function panel(dt){
   mg.fillStyle='#fff';mg.beginPath();mg.arc(X(a.length-1),Y(price),4.5,0,7);mg.fill();
 }
 
-const TIP={cvd:'CVD: selisih pembeli dan penjual yang agresif. Terdorong angin = pembeli menang.',volume:'Volume: seberapa ramai transaksi dibanding biasanya.',oi:'Open interest: jumlah posisi yang masih terbuka. Makin tinggi, makin rawan gerakan besar.',funding:'Funding: biaya antara long dan short. Tinggi = terlalu banyak yang long.'};
+const TIP={cvd:'CVD: siapa lebih agresif, pembeli atau penjual.',volume:'Volume: seberapa ramai transaksi saat ini.',oi:'OI: jumlah posisi terbuka. Tinggi = rawan.',funding:'Funding: tinggi = terlalu banyak yang long.'};
 for(const e of document.querySelectorAll('#hud div'))e.onclick=()=>sayFor(TIP[e.dataset.k],5.5);
 
 /* ============ DATA LIVE ============ */
@@ -693,7 +694,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)L.jump=1})
 function liveTick(dt){
   if(!L.ready)return;
   const age=Date.now()-L.last;
-  if(L.last&&age<10000)status('● LIVE '+L.src,'live');else{status(L.last?'Terputus…':'Menghubungkan…',L.last?'off':'');if(L.last&&!ride&&!hop){sayLock=0;say('Sambungan terputus. Sedang menyambung lagi…');sayLock=T+.4}}
+  if(L.last&&age<10000)status('● LIVE '+L.src,'live');else{status(L.last?'Terputus…':'Menghubungkan…',L.last?'off':'');if(L.last&&!ride&&!hop){sayLock=0;say('Sambungan terputus. Menyambung lagi…');sayLock=T+.4}}
   L.calc+=dt;if(L.calc>.5&&L.secs.length&&L.known){L.calc=0;
     const s0=Math.floor(Date.now()/1000)-60,w=L.secs.filter(q=>q.s>=s0),span=clamp(Date.now()/1000-w[0]?.s||1,1,60);let b=0,a=0;for(const q of w){b+=q.b;a+=q.a}
     const f=60/Math.max(span,12), vol=(b+a)*f, del=(b-a)*f, rv=rank(L.vols,vol);
@@ -810,13 +811,14 @@ const cards=()=>{$('kartu').innerHTML=CHARS.map((c,n)=>'<button value="'+c.id+'"
 $('ganti').onclick=()=>{cards();dlg.showModal()};
 $('kartu').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();dlg.close();if(b.value!==ch.id)pickChar(b.value)};
 dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+if(TEST)window.__say=showSay;
 if(TEST)window.__card=()=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(.42,0,0,.42,170,470);const y=-ANKLE;hiker({hx:0,hy:y-292,near:{x:-46,y,r:0},far:{x:50,y,r:0},sw:0,lift:0});const c=document.createElement('canvas');c.width=360;c.height=500;c.getContext('2d').drawImage(cv,0,0);return cv.toDataURL()};
 
 /* ============ JALAN ============ */
 function size(){if(KLIP){W=390;Ht=390*16/9;const w=devicePixelRatio>=2.5?1080:720;D=w/390;if(cv.width!==w){cv.width=w;cv.height=w*16/9}return}
   D=Math.min(devicePixelRatio||1,2.5);W=cv.clientWidth;Ht=cv.clientHeight;cv.width=W*D;cv.height=Ht*D}
 function tick(dt){T+=dt;if(TEST)simulate(dt);else if(KLIP)klipTick(dt);else liveTick(dt);effects(dt);step(dt);bubbleStep(dt);frame(dt);if(KLIP)klipOverlay();else panel(dt)}
-if(TEST)window.__tick=tick;window.__state=()=>({ride:ride&&{kind:ride.kind,ph:ride.ph,x:ride.x,u:ride.u,free:ride.free},left:ride&&(ride.x-700-camX)*S+W*mix(.6,.42,zoom),call,sit,moving,bub:bub&&bub.t,hop:hop&&{kind:hop.kind,t:hop.t,go:hop.go},hopQ,i,n:H.length,fx,live:TEST?0:{src:L.src,ind:{...ind},t:{...L.t},sig:L.sig,step:STEP_USD,oi:L.oiNow,fr:L.fr},gap:(price-cur)/STEP_USD});
+if(TEST)window.__tick=tick;window.__state=()=>({ride:ride&&{kind:ride.kind,ph:ride.ph,x:ride.x,u:ride.u,free:ride.free},left:ride&&(ride.x-700-camX)*S+W*mix(.6,.42,zoom),call,sit,moving,hop:hop&&{kind:hop.kind,t:hop.t,go:hop.go},hopQ,i,n:H.length,fx,live:TEST?0:{src:L.src,ind:{...ind},t:{...L.t},sig:L.sig,step:STEP_USD,oi:L.oiNow,fr:L.fr},gap:(price-cur)/STEP_USD});
 const ro=new ResizeObserver(()=>{size();if(art.complete)frame(0)});ro.observe(cv);size();
 if(TEST){setMode('auto');nextT=4;drift=75;$('stat').textContent='Data simulasi';$('unit').textContent='1 tangga = $50'}else if(KLIP){document.body.className='live klip'}else{document.body.className='live';startLive()}
 let t0=0;function loop(t){if(!window.__hold)tick(clamp((t-t0)/1000,0,.05));t0=t;requestAnimationFrame(loop)}
