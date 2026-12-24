@@ -178,6 +178,7 @@ export default {
     }
     if (p === '/api/arsip') { try { return await arsip(new URL(req.url), env); } catch (e) { console.log('api arsip ' + e.message); return new Response('{}', { status: 500 }); } }
     if (p === '/kecil.webp' || p === '/kecil-kartu.webp') { // gambar terkunci di repo, dibuka hanya di sini
+      const kk = (new URL(req.url).searchParams.get('k') || '').split('?')[0]; if (!env.KL || kk !== env.KL) return new Response('Tidak ditemukan', { status: 404 });
       const e = await file(REPO + p.slice(1, -5) + '.enc'); if (!e.ok || !env.KG) return new Response('Tidak ditemukan', { status: 404 });
       const d = new Uint8Array(await e.arrayBuffer()), k = await crypto.subtle.importKey('raw', Uint8Array.from(env.KG.match(/../g), h => parseInt(h, 16)), 'AES-GCM', false, ['decrypt']);
       return new Response(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, k, d.slice(12)), { headers: { 'content-type': 'image/webp', 'cache-control': 'private, max-age=3600', 'x-robots-tag': 'noindex, noimageindex', 'x-content-type-options': 'nosniff' } });
