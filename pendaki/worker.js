@@ -177,6 +177,7 @@ export default {
       catch (e) { console.log('arsip ' + e.message); await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('err', ?)").bind(JSON.stringify([Date.now(), String(e.message)])).run(); return new Response('{}', { status: 500 }); }
     }
     if (p === '/api/arsip') { try { return await arsip(new URL(req.url), env); } catch (e) { console.log('api arsip ' + e.message); return new Response('{}', { status: 500 }); } }
+    if (env.KS && env.KL && p.toLowerCase() === '/' + env.KS) return new Response(null, { status: 302, headers: { location: '/?teman=' + env.KL, 'cache-control': 'no-store' } }); // alamat pendek untuk TV
     if (p === '/kecil.webp' || p === '/kecil-kartu.webp') { // gambar terkunci di repo, dibuka hanya di sini
       const kk = (new URL(req.url).searchParams.get('k') || '').split('?')[0]; if (!env.KL || kk !== env.KL) return new Response('Tidak ditemukan', { status: 404 });
       const e = await file(REPO + p.slice(1, -5) + '.enc'); if (!e.ok || !env.KG) return new Response('Tidak ditemukan', { status: 404 });
