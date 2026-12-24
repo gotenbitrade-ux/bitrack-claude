@@ -177,6 +177,11 @@ export default {
       catch (e) { console.log('arsip ' + e.message); await env.DB.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('err', ?)").bind(JSON.stringify([Date.now(), String(e.message)])).run(); return new Response('{}', { status: 500 }); }
     }
     if (p === '/api/arsip') { try { return await arsip(new URL(req.url), env); } catch (e) { console.log('api arsip ' + e.message); return new Response('{}', { status: 500 }); } }
+    if (p === '/kecil.webp' || p === '/kecil-kartu.webp') { // gambar terkunci di repo, dibuka hanya di sini
+      const e = await file(REPO + p.slice(1, -5) + '.enc'); if (!e.ok || !env.KG) return new Response('Tidak ditemukan', { status: 404 });
+      const d = new Uint8Array(await e.arrayBuffer()), k = await crypto.subtle.importKey('raw', Uint8Array.from(env.KG.match(/../g), h => parseInt(h, 16)), 'AES-GCM', false, ['decrypt']);
+      return new Response(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, k, d.slice(12)), { headers: { 'content-type': 'image/webp', 'cache-control': 'private, max-age=3600', 'x-robots-tag': 'noindex, noimageindex', 'x-content-type-options': 'nosniff' } });
+    }
     const m = p.match(/^\/([a-z0-9]+)\.webp$/), page = p === '/' || p === '/index.html' ? 'index.html' : p === '/arsip' ? 'arsip.html' : '';
     if (!page && !(m && FILES.includes(m[1]))) return new Response('Tidak ditemukan', { status: 404 });
     const r = await file(REPO + (page || m[1] + '.webp'));
